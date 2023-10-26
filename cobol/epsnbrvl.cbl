@@ -13,7 +13,7 @@
       *    OUTPUT:
       *       MONTHLY PAYMENT
       * Test Aug 12
-      *    (C) 2023 IBM - I was here too in Oct
+      *    (C) 2023 IBM - I was here too in Oct!
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. FLEX-ES.
