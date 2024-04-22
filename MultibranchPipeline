@@ -91,6 +91,8 @@ def zAppBuildInstall          = "/var/dbb/dbb-zappbuild_300/"
 def zAppBuild                 = ""
 def zAppPkg                   = ""
 
+def PipelineType			  = "build"
+
 // Application
 //
 //   Variables that pertain to the application being built, how it is obtained and where it is located.
@@ -110,29 +112,16 @@ def zAppPkg                   = ""
 //     AppProject             - Name of the Application Project Folder under the Pipeline Workspace Directory.
 //                              (i.e., Pipeline Name/Branch).  This is where the Application Repository will be cloned.
 //     AppName                - Name of the Application folder within the application repository.
-//     AppHLQ                 - Build destination High-Level Qualifier.  Where "<lvl>" is a symbolic that will
-//                              be set to a desire mid-level qualifier based on the branch.  Supported mid-level
-//                              qualifiers are:
+//     AppHLQ                 - Build destination High-Level Qualifier for any pipeline
 //
-//                                MIG  - Base (master/main) branch after application migration from z/OS
-//                                PROD - Production
-//                                REL  - Release
-//                                DEV  - Development
-//
-//     AppBuildType           - Type of Build.  Set later on based on Application Branch being processed.
-//     AppBaseLineRefFileName - File Name of the Application Baseline Reference File Name.
-//     AppBaseLineRefFile     - Location of the Application Baseline Reference File. Path and name will be set
-//                              later on based on the DBB Workspace and Build Number.
 
+
+def AppDoCheckout             = false
 def AppgitURL                 = "git@<url>/poc-workspace.git"
 def AppBranch                 = "main"
-def AppDoCheckout             = false
-def AppProject                = "poc-workspace"
+def AppProject                = "app-workspace"
 def AppName                   = "MortgageApplication"
-def AppHLQ                    = "JENKINS.MULTIBR.BUILD.<lvl>"
-def AppBuildType              = ""
-def AppBaseLineRefFileName    = "BaseLineRef.txt"
-def AppBaseLineRefFile        = ""
+def AppHLQ                    = "JENKINS.PIPELINE"
 
 // Dependency Based Build
 //
@@ -163,12 +152,15 @@ def DBBMetaDataPwd            = "/var/dbb/config/db2-pwd-file.xml"
 def DBBMetaDataAccess         = ""
 def DBBPropFiles              = "--propFiles /var/dbb/dbb-zappbuild-config/build.properties,/var/dbb/dbb-zappbuild-config/datasets.properties,/var/jenkins/zappbuild_config/zappbuild.jenkins.properties" // fileStore: /var/dbb/dbb-zappbuild-config/dbb-db2-metadatastore-jenkins.properties
 
-// Types of Builds
 
-def DBBimpactBuild            = "--impactBuild"
-def DBBfullBuild              = "--fullBuild"
-def DBBscanAll                = "--scanAll"
-def DBBbaselineRef            = "--baselineRef"
+// Lifecycle
+//   
+// Variables for lifecycle management
+
+//     ReleaseType  - Defininig the information for the semantic versioning to compute release candidate tags and release names.
+
+ReleaseType=""
+
 
 // Jenkins
 //
@@ -225,13 +217,14 @@ def BuildNumber               = ""
 //     ucdDoDeployment        - Deployment Switch. Controls whether the deployment step should be executed.
 
 def ucdURL                    = "https://ucd.dat.ibm.com:8443"
-def ucdSite                   = "<url>"
+def ucdSite                   = "ztecEnv96"
 def ucdApplication            = "MortgageApplication2"
 def ucdApplicationProcess     = "appDeployment"
 def ucdProcess                = "POC-Process"
 def ucdComponent              = "MortgageApplication2"
 def ucdResource               = "POC-Resource"
 def ucdEnvironment            = ""
+def ucdIntTestEnvironment     = "Integration-Test"    // TODO: Remove once logic is in place for ucdEnvironment
 def ucdVersionName            = "MortgageApplication"
 
 def ucdBuzTool                = ""                    // Set later based on where zAppBuild is obtained. See zAppBuildStatic.
@@ -246,22 +239,12 @@ def ucdDoDeployment           = false                 // If true, perform Deploy
 //
 //   Variables that pertain to Repository Branches.
 //
-//     BranchBaseLineRefTool    - Location of the Get Baseline Reference groovy script. Path and name will be
-//                                set later on based on where zAppBuild is obtained.  See zAppBuildStatic.
-//     BranchBaseLineRefLogName - File Name of the Get Baseline Reference Log.
-//     BranchBaseLineRefLog     - Location of the Get Baseline Reference Log. Path and name will be set later on based on
-//                                the DBB Workspace and Build Number.
-//     BranchBaseLineTag        - Branch Baseline Reference Tag obtained from the Application Baseline Reference File.
 //     BranchOkay               - Process controls for Branches that have been defined.
 //     BranchDuration           - Signifies the type of the Branch. This value will be set later on. There are two type:
 //
 //                                  Long  - Indicates the branch is long living.
 //                                  Short - Indicates the branch is short living.
 
-def BranchBaseLineRefTool     = ""                 // Set later based on where zAppBuild is obtained. See zAppBuildStatic.
-def BranchBaseLineRefLogName  = "BaseLineRef.log"  // BaselineRefTool Log Name.
-def BranchBaseLineRefLog      = ""                 // BaseLineRefTool Path and Long Name.
-def BranchBaseLineTag         = ""
 def BranchOkay                = false
 def BranchDuration            = ""                 // Duration of the branch.
 
@@ -276,6 +259,9 @@ def BuildHasFiles             = true       // DBB buildFile.txt indicates change
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
 
+def UcdDeployCmd              = ""         // UCD Deploy Command.
+def UcdDeployrc               = 0          // UCD Deploy Command Return Code.
+
 def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
 def Msg                       = ""         // Message String.
@@ -286,7 +272,7 @@ def StartDateTime             = ""         // Pipeline Start Date/Time.
 StartDateTime = new Date()
 
 if (verbose) {
-	zAppBuildVerbose = "--verbose"
+	zAppBuildVerbose = "-v"
 }
 
 //
@@ -296,7 +282,7 @@ pipeline {
 	agent { label JenkinsAgent }
 	options {
 		skipDefaultCheckout(AppDoCheckout)
-		checkoutToSubdirectory("${AppProject}/${AppName}") // Added AppName for checkout dir of implizit checkout
+		checkoutToSubdirectory("${AppName}") // Added AppName for checkout dir of implizit checkout
 	}
 	environment {
 		GIT_TRACE       = 'false'               // Trace git for testing  true/false,1,2.
@@ -307,8 +293,44 @@ pipeline {
 		stage ('Environment Setup') {
 			steps {
 				script {
+
+					properties([
+						parameters([
+							choice(
+								choices : ["build", "release", "preview"],
+								description: 'Please select the pipeline type',
+								defaultValue: 'build',
+								name: 'PipelineType'
+							),
+							choice(
+								choices : ["major", "minor", "patch"],
+								description: 'Please provide the release type for automated computing of tags',
+								defaultValue: 'patch',
+								name: 'ReleaseType'
+							),
+							choice(
+								choices : ["no", "yes"],
+								description: 'Enable pipeline logging',
+								defaultValue: 'no',
+								name: 'PipelineVerboseLogging'
+							)
+						])
+					])
+
 					println("${PipeLineName}[INFO]: Start Date/Time              = " + StartDateTime)
 			
+					// Assess user provided parameters
+					if (params.equals("yes")){
+						zAppBuildVerbose = "-v"
+						pipeverbose = true
+					} else {
+						zAppBuildVerbose = ""
+						pipeverbose = false
+					}
+
+					PipelineType = params.PipelineType
+					ReleaseType = params.ReleaseType
+
 					Buildrc = 0
 
 					if (pipeverbose) {
@@ -342,12 +364,10 @@ pipeline {
 						zAppBuild             = "${zAppBuildInstall}/build.groovy"
 						zAppPkg               = "/var/dbb/extensions/dbb20/Pipeline/CreateUCDComponentVersion/dbb-ucd-packaging.groovy"
 						ucdBuzTool            = "/var/ucd-agent/bin/buztool.sh"
-						BranchBaseLineRefTool = "/var/dbb/extensions/GetBaseLineRef.groovy"
 					} else {
 						zAppBuild             = "${zAppBuildProject}/build.groovy"
 						zAppPkg               = "${zAppBuildProject}/dbb-ucd-packaging.groovy"
 						ucdBuzTool            = "${zAppBuildProject}/buztool.sh"
-						BranchBaseLineRefTool = "${zAppBuildProject}/GetBaseLineRef.groovy"
 					}
 				}
 			}
@@ -374,8 +394,9 @@ pipeline {
 					BuildNumber    = "${env.BUILD_NUMBER}"
 					BuildNumber    = BuildNumber.padLeft(8,"0") // Make Build Directories easier to sort.
 					
-					DBBWorkDir     = "${WORKSPACE}/BUILD-${BuildNumber}" // DBB Build Results Root Directory.
-					
+					//DBBWorkDir     = "${WORKSPACE}/BUILD-${BuildNumber}" // DBB Build Results Root Directory.
+					BuildDir       = "${WORKSPACE}"
+
 					// Based on the Branch, set up what type of processing should be performed.  Supported branches.
 					// are:
 					//
@@ -389,96 +410,31 @@ pipeline {
 					Branch         = env.BRANCH_NAME.toUpperCase()
 					BranchOkay     = false
 					
-					if  ( (Branch.startsWith('MASTER') == true) || (Branch.startsWith('MAIN') == true) ) {
+					if  ( (Branch.startsWith('MAIN') == true) ) {
 						
 						BranchDuration = "Long"
 						
-						AppHLQ = AppHLQ.replaceAll("<lvl>","MIG") // Set correct Mid-Level Qualifier for Build Output.
-
-						ucdVersionName = "${ucdVersionName}-Master-${BuildNumber}" // Package Version Name.
-						ucdEnvironment = "${ucdEnvironment}-Master" // Deployment Environment.
+						ucdVersionName = "${ucdVersionName}-Main-${BuildNumber}" // Package Version Name.
+						ucdEnvironment = "${ucdEnvironment}-Main" // Deployment Environment.
 						
-						if (env.BUILD_NUMBER.toInteger() == 1) {
-							AppBuildType    = "${DBBfullBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Do Not Perform the Packaging.
-							ucdDoDeployment = false  // Do Not Perform the Deployment.
 
-						} else {
-							AppBuildType    = "${DBBimpactBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Do Not Perform the Packaging.
-							ucdDoDeployment = false  // Do Not Perform the Deployment.
-						}
+						DBBDoBuild      = true   // Perform DBB Build.
+						ucdDoPackaging  = true  // Perform the Packaging.
+						ucdDoDeployment = true  // Perform the Deployment.
 
 						BranchOkay = true
 					}
-					if  (Branch.startsWith('PROD') == true) {
-						
-						BranchDuration = "Long"
-						
-						AppHLQ = AppHLQ.replaceAll("<lvl>","PROD") // Set correct Mid-Level Qualifier for Build Output.
 
-						ucdVersionName = "${ucdVersionName}-Production-${BuildNumber}" // Package Version Name.
-						ucdEnvironment = "${ucdEnvironment}-Production" // Deployment Environment.
-						
-						if (env.BUILD_NUMBER.toInteger() == 1) {
-							AppBuildType    = "${DBBimpactBuild} ${DBBscanAll}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Perform the Packaging.
-							ucdDoDeployment = false  // Perform the Deployment.
-						} else {
-							AppBuildType    = "${DBBimpactBuild} ${DBBscanAll}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Do Not Perform the Packaging.
-							ucdDoDeployment = false  // Do Not Perform the Deployment.
-						}
-												
-						BranchOkay = true
-					}
-					if  (Branch.startsWith('REL') == true) {
+					if  (Branch.startsWith('FEATURE') == true) {
 						
 						BranchDuration = "Short"
 						
-						AppHLQ = AppHLQ.replaceAll("<lvl>","REL") // Set correct Mid-Level Qualifier for Build Output.
+						DBBDoBuild      = true   // Perform DBB Build.
+						ucdDoPackaging  = true  // Perform the Packaging. Up to the developer to install it.
+						ucdDoDeployment = false  // Do Not Perform the Deployment.
+						AppBranch
+						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".") // Package Version Name.
 
-						ucdVersionName = "${ucdVersionName}-Release-${BuildNumber}" // Package Version Name.
-						ucdEnvironment = "Integration-Test" // Deployment Environment.
-												
-						if (env.BUILD_NUMBER.toInteger() == 1) {
-							AppBuildType    = "${DBBimpactBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = true   // Perform the Packaging.
-							ucdDoDeployment = true   // Perform the Deployment.
-						} else {
-							AppBuildType    = "${DBBimpactBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = true   // Perform the Packaging.
-							ucdDoDeployment = true   // Perform the Deployment.
-						}
-
-						BranchOkay = true
-					}
-					if  (Branch.startsWith('DEV') == true) {
-						
-						BranchDuration = "Long"
-						
-						AppHLQ = AppHLQ.replaceAll("<lvl>","DEV") // Set correct Mid-Level Qualifier for Build Output.
-
-						ucdVersionName = "${ucdVersionName}-Development-${BuildNumber}" // Package Version Name.
-						ucdEnvironment = "${ucdEnvironment}-Development" // Deployment Environment.
-
-						if (env.BUILD_NUMBER.toInteger() == 1) {
-							AppBuildType    = "${DBBfullBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Do Not Perform the Packaging.
-							ucdDoDeployment = false  // Do Not Perform the Deployment.
-						} else {
-							AppBuildType    = "${DBBimpactBuild}"
-							DBBDoBuild      = true   // Perform DBB Build.
-							ucdDoPackaging  = false  // Do Not Perform the Packaging.
-							ucdDoDeployment = false  // Do Not Perform the Deployment.
-						}
 
 						BranchOkay = true
 					}
@@ -486,7 +442,6 @@ pipeline {
 					// If Branch Proceesing has not been defined, gracefully terminate the Pipeline.
 					if (BranchOkay == false) {
 						autoCancelled       = true
-						AppBuildType        = "N/A - Pipeline Branch Process has not been defined."
 						zAppBuildDoCheckout = false
 						AppDoCheckout       = false
 						DBBDoBuild          = false
@@ -494,7 +449,7 @@ pipeline {
 						ucdDoDeployment     = false
 					}
 
-					println("${PipeLineName}[INFO]: AppBranch = ${AppBranch} AppBuildType = ${AppBuildType}.")
+					println("${PipeLineName}[INFO]: AppBranch = ${AppBranch} .")
 					
 				}
 			}
@@ -504,6 +459,10 @@ pipeline {
 				script {
 					println("**************************************************************")
 					println("* Parameters and Variable Values")
+					println("*")
+					println("*   Lifecycle")
+					println("*     PipelineType            : ${PipelineType}")
+					println("*     ReleaseType             : ${ReleaseType}")
 					println("*")
 					println("*   Jenkins")
 					println("*     env.JOB_NAME            : ${env.JOB_NAME}")
@@ -543,17 +502,11 @@ pipeline {
 					println("*     AppProject              : ${AppProject}")
 					println("*     AppName                 : ${AppName}")
 					println("*     AppHLQ                  : ${AppHLQ}")
-					println("*     AppBuildType            : ${AppBuildType}")
-					println("*     AppBaseLineRefFileName  : ${AppBaseLineRefFileName}")
-					println("*")
-					println("*   Branch Controls")
-					println("*     BranchBaseLineRefTool   : ${BranchBaseLineRefTool}")
-					println("*     BranchBaseLineRefLogName: ${BranchBaseLineRefLogName}")
-					println("*     BranchDuruation         : ${BranchDuration}")
+					println("*     BuildDir                : ${BuildDir}")
 					println("*")
 					println("*   DBB")
 					println("*     DBBDoBuild              : ${DBBDoBuild}")
-					println("*     DBBWorkDir              : ${DBBWorkDir}")
+					//println("*     DBBWorkDir              : ${DBBWorkDir}")
 					println("*     DBBMetaDataDb2          : ${DBBMetaDataDb2}")
 					println("*     DBBMetaDataURL          : ${DBBMetaDataURL}")
 					println("*     DBBMetaDataUserid       : ${DBBMetaDataUserid}")
@@ -583,7 +536,6 @@ pipeline {
 					println("*     HOME                    : ${HOME}")
 					println("*     DBB_HOME                : ${DBB_HOME}")
 					println("*     DBB_CONF                : ${DBB_CONF}")
-					println("*     GROOVY_HOME             : ${GROOVY_HOME}")
 					println("*     CLASSPATH               : ${CLASSPATH}")
 					println("*     PATH                    : ${PATH}")
 					println("*     JAVA_HOME               : ${JAVA_HOME}")
@@ -594,6 +546,7 @@ pipeline {
 			}
 		} // End: stage ('Parameters and Values')
 
+	/*
 		stage ('Cleanup Workspace') {
 			when {
 				expression { return (autoCancelled == false) }
@@ -629,65 +582,8 @@ pipeline {
 				}
 			}
 		} // End: stage ('Cleanup Workspace')
-
-		stage('Clone Application Repository') {
-			// If checkoutToSubdirectory is not set to a sub-folder under the Pipeline Workspace directory, the
-			// Application Checkout must be done first. Otherwise the checkout will overwrite contents of the
-			// Pipeline Workspace directory.
-			when {
-				// Bypass if skipDefaultCheckout(false)
-				expression { return ((AppDoCheckout == true) && (autoCancelled == false)) }
-			 }
-			steps {
-				script {
-					println("${PipeLineName}[INFO]: Checking out the ${AppBranch} branch of ${AppProject} Git Repository from ${AppgitURL}.")
-
-					// Checkout the Application repository to the Application Project Folder under the Pipeline
-					// Workspace directory.
-					dir ("${AppProject}") {
-						scmVars = checkout([$class: 'GitSCM', branches: scm.branches,
-							doGenerateSubmoduleConfigurations: false,
-							submoduleCfg: [],
-							userRemoteConfigs: scm.userRemoteConfigs])
-
-					}
-					
-					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: ${AppProject} scmVars            = ${scmVars}")
-						println("${PipeLineName}[DEBUG]: ${AppProject} scmVars.GIT_URL    = ${scmVars.GIT_URL}")
-						println("${PipeLineName}[DEBUG]: ${AppProject} scmVars.GIT_BRANCH = ${scmVars.GIT_BRANCH}")
-					}
-				}
-			}
-		} // stage('Clone Application Repository')
-		
-		stage('Clone Generic Build Solution Repository') {
-			when {
-				expression { return ((zAppBuildDoCheckout == true) && (autoCancelled == false)) }
-			}
-			steps {
-				script {
-					println("${PipeLineName}[INFO]: Checking out the ${zAppBuildBranch} branch of ${zAppBuildProject} Git Repository from ${zAppBuildgitURL}.")
-
-					// Checkout zAppBuild repository to the zAppBuild Project Folder under the Pipeline
-					// Workspace directory.
-					dir ("${zAppBuildProject}") {
-						scmVars = checkout([$class: 'GitSCM', branches: [[name: "${zAppBuildBranch}"]],
-							doGenerateSubmoduleConfigurations: false,
-							submoduleCfg: [],
-							userRemoteConfigs: [[credentialsId: "${zAppBuildgitCredId}", url: "${zAppBuildgitURL}"]]])
-					}
-					
-					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: ${zAppBuildProject} scmVars            = ${scmVars}")
-						println("${PipeLineName}[DEBUG]: ${zAppBuildProject} scmVars.GIT_URL    = ${scmVars.GIT_URL}")
-						println("${PipeLineName}[DEBUG]: ${zAppBuildProject} scmVars.GIT_BRANCH = ${scmVars.GIT_BRANCH}")
-					}
-				}
-			}
-		} // End: stage('Clone zAppBuild Repository')
-
-		stage('Show Workspace') {
+	*/
+	/*	stage('Show Workspace') {
 			when {
 				expression { return ((pipeverbose == true) && (autoCancelled == false)) }
 			}
@@ -697,125 +593,55 @@ pipeline {
 					
 					dir("${WORKSPACE}") {sh "pwd ; ls -al"}
 					
-					
-					if (AppDoCheckout == true) {
-						dir("${WORKSPACE}/${zAppBuildProject}") {
-							sh "git status"
-							sh "git show -s --pretty=%D HEAD"
-						}
-					} else {
-						dir("${WORKSPACE}/${AppProject}/${AppName}") {
+					dir("${WORKSPACE}/${AppName}") {
 						sh "git status"
 						sh "git show -s --pretty=%D HEAD"
-						}
 					}
+
 				}
 			}
 		} // End: stage('Show Workspace')
+	*/
 		stage('Build') {
 			when {
 				expression { return ((DBBDoBuild == true) && (autoCancelled == false)) }
 			}
 			steps {
 				script {
-					println("${PipeLineName}[INFO]: DBB Build Starting. AppBuildType = ${AppBuildType}.")
+					println("${PipeLineName}[INFO]: DBB Build Starting.")
 					MsgHdr = "<strong>Build Step:</strong>"
 					
 					Buildrc = 0
 					
-					// If this branch is a short living branch, then a Baseline Reference tag must be obtained
-					// and added to overwrite the baselineHash hash in an impactBuild scenario.
-
-					if ( (BranchDuration == "Short") && (AppBuildType == "${DBBimpactBuild}") ) { // TODO: Fix second condition
-						
-						AppBaseLineRefFile   = "${WORKSPACE}/${AppProject}/${AppName}/application-conf/${AppBaseLineRefFileName}"
-						BranchBaseLineRefLog = "${DBBWorkDir}/${BranchBaseLineRefLogName}"
-					
-						println("${PipeLineName}[INFO]: Branch BaseLineRef Log = ${BranchBaseLineRefLog}.")
-										
-						BuildCmd = "${DBBgroovyz} ${DBBLogger} ${BranchBaseLineRefTool} --branch ${AppBranch} --refFile ${AppBaseLineRefFile} ${zAppBuildVerbose}"
-					
-						println("${PipeLineName}[INFO]: Get BaseLine Reference Command = ${BuildCmd}")
-					
-						tee("${BranchBaseLineRefLog}") {
-						
-							Buildrc = sh(script: "${BuildCmd}", returnStatus: true)
-					
-						}
-					
-						if (Buildrc == 0) {
-							println("${PipeLineName}[INFO]: Gathering BaseLine Reference Tag.")
 							
-							// Locate the BaseLine Reference Tag in the output log.
-							def basepattern = java.util.regex.Pattern.compile("GetBaseLineRef.Tag -> (.*)")
-							def basematcher = basepattern.matcher(readFile("${BranchBaseLineRefLog}"))
-							if (basematcher.find()) {
-								BranchBaseLineTag = "${basematcher.group(1)}"
-								basematcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-								Msg = "BaseLine Referenence Tag = ${BranchBaseLineTag}"
-								println("${PipeLineName}[INFO]: ${Msg}")
-								createSummary icon:"accept.svg", text: "${MsgHdr} ${Msg}"
-							}
-							
-							if ( (BranchBaseLineTag != null) && (BranchBaseLineTag != "") ) {
-								AppBuildType = "${AppBuildType} ${DBBbaselineRef} ${BranchBaseLineTag}"
-							}
-
-						} else {
-							Msg = "Get Baseline Reference resulted in a return code=${Buildrc}. Refer to ${BranchBaseLineRefLogName}."
-							println("${PipeLineName}[WARN]: ${Msg}")
-							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-						
-							currentBuild.result = "FAILURE" // Mark the job as failed.
-						
-							ucdDoPackaging  = false // Do not package if nothing was built.
-							ucdDoDeployment = false // Do not deploy if packaging failed.
-						}
-					}
-					
-					if (Buildrc == 0) {
 						
 						if (pipeverbose) {
 							sh "echo ${PipeLineName}[DEBUG]: HOME        = ${HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
-							sh "echo ${PipeLineName}[DEBUG]: GROOVY_HOME = ${GROOVY_HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
 						
-						BuildCmd = "${DBBgroovyz} ${DBBLogger} ${zAppBuild} --workspace ${WORKSPACE}/${AppProject} --hlq ${AppHLQ} --workDir ${DBBWorkDir} --application ${AppName} ${DBBMetaDataAccess} ${DBBPropFiles} --logEncoding UTF-8 ${zAppBuildVerbose} ${AppBuildType}"
-					
+						BuildCmd = "dbbBuild.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ} ${zAppBuildVerbose} -t '--fullBuild'"
 						println("${PipeLineName}[INFO]: Build Command = ${BuildCmd}")
 					
 						Buildrc = sh(script: "${BuildCmd}", returnStatus: true)
 
+						
 						if (pipeverbose) {
 							sh "echo ${PipeLineName}[DEBUG]: HOME        = ${HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
-							sh "echo ${PipeLineName}[DEBUG]: GROOVY_HOME = ${GROOVY_HOME}"
 							sh "echo ${PipeLineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
+						
+						BuildOutputDir = "${BuildDir}/logs"
 
-						// There could be multiple timestamped DBB Build directories from previous runs under
-						// the Jenkins Build Number directory.  Make sure the past one is picked up.
-						BuildOutputDirList = sh (script: "ls ${DBBWorkDir}", returnStdout: true).tokenize("\n")
-					
-						if (pipeverbose) {
-							// Show the list of DBB Build Directories.
-							dir ("${DBBWorkDir}") {
-								sh "pwd ; ls"
-							}
-							println("${PipeLineName}[DEBUG]: Build Output Folder List = ${BuildOutputDirList}")
-						}
-
-						BuildOutputDir = BuildOutputDirList.last() // Get the last one per timestamp
-										
 						println("${PipeLineName}[INFO]: Build Output Folder = ${BuildOutputDir}")
 					
 						if (pipeverbose) {
 							// Show the contents of the DBB Build Directory.
-							dir ("${DBBWorkDir}/${BuildOutputDir}") {
+							dir ("${BuildOutputDir}") {
 								sh "pwd ; ls -alT"
 							}
 						}
@@ -823,8 +649,8 @@ pipeline {
 						// Check to see if the build has any files
 						if (Buildrc == 0) {
 						
-							dir ("${DBBWorkDir}") {
-								BuildFile = findFiles(glob: "**${BuildOutputDir}/buildList.txt")
+							dir ("${BuildOutputDir}") {
+								BuildFile = findFiles(glob: "buildList.txt")
 							}
 						
 							if (pipeverbose) {
@@ -836,12 +662,12 @@ pipeline {
 							BuildHasFiles = (BuildFile.length > 0) && (BuildFile[0].length > 0)
 						
 							if (BuildHasFiles) {
-								Msg     = "Build resulted in updated files. AppBuildType = ${AppBuildType}"
+								Msg     = "Build resulted in updated files."
 								println("${PipeLineName}[INFO]: ${Msg}")
 								createSummary icon:"accept.svg", text: "${MsgHdr} ${Msg}"
 							} else {
 								Buildrc = 4
-								Msg     = "Build resulted in no updated files. AppBuildType = ${AppBuildType}"
+								Msg     = "Build resulted in no updated files."
 								println("${PipeLineName}[WARN]: ${Msg}")
 								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
 								ucdDoPackaging  = false // Do not package if nothing was built.
@@ -857,24 +683,17 @@ pipeline {
 							ucdDoPackaging  = false // Do not package if nothing was built.
 							ucdDoDeployment = false // Do not deploy is nothing was built.
 						}
-					}
 				}
 			}
 			post {
 				always {
-					// Pick up the Baseline Reference Tool Console Output (STDOUT).
-					dir ("${DBBWorkDir}") {
-						archiveArtifacts allowEmptyArchive: true,
-							artifacts: '*.log',
-							onlyIfSuccessful: false
-					}
 					// Pick up files created by the build.
-					dir ("${DBBWorkDir}/${BuildOutputDir}") {
-						archiveArtifacts allowEmptyArchive: true,
-							artifacts: '*.log,*.json,*.html,*.txt',
-							excludes: '*clist',
-							onlyIfSuccessful: false
-					}
+					 dir ("${BuildOutputDir}") {
+					 	archiveArtifacts allowEmptyArchive: true,
+					 		artifacts: '*.log,*.json,*.html,*.txt',
+					 		excludes: '*clist',
+					 		onlyIfSuccessful: false
+					 }
 				}
 			}
 		} // End: stage('Build')
@@ -888,23 +707,21 @@ pipeline {
 					println("${PipeLineName}[INFO]: Packaging Starting.")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
-					ucdBuzToolLog = "${DBBWorkDir}/${ucdBuzToolLogName}"
+					ucdBuzToolLog = "${BuildOutputDir}/${ucdBuzToolLogName}"
 
 					println("${PipeLineName}[INFO]: BuzTool Log = ${ucdBuzToolLog}.")
 					
-					PackageCmd = "${DBBgroovyz} ${DBBLogger} ${zAppPkg} --buztool ${ucdBuzTool} --component ${ucdComponent} --workDir ${DBBWorkDir}/${BuildOutputDir} --versionName ${ucdVersionName}"
-					
-					println("${PipeLineName}[INFO]: Package Command = ${PackageCmd}")
+					PackageCmd = "ucdPackaging.sh -w ${BuildDir} -v ${ucdVersionName} -c ${ucdComponent}  -u ${env.BUILD_URL} -b ${AppBranch} -e /var/jenkins/zappbuild_config/MortgageAppArtifactRepository.properties"
+					println("${PipeLineName}[INFO]: Package Command = ${PackageCmd}")						
 					
 					tee("${ucdBuzToolLog}") {
-						
-						Packagerc = sh(script: "${PackageCmd}", returnStatus: true)
+					Packagerc = sh(script: "${PackageCmd}", returnStatus: true)
 					}
 
 					if (Packagerc == 0) {
 
 						// Create a copy with the correct encoding so it will be viewable in the Jenkins Job Log.
-						dir ("${DBBWorkDir}/${BuildOutputDir}") {
+						dir ("${BuildOutputDir}") {
 							sh "iconv -f ${DefaultEncoding} -t UTF-8 < shiplist.xml > shiplist-utf-8.xml"
 							sh "chtag -c UTF-8 shiplist-utf-8.xml"
 						}
@@ -920,6 +737,7 @@ pipeline {
 							println("${PipeLineName}[INFO]: UCD Component Version: ${buzrequestURL}")
 							createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$buzrequestURL\' target=\'_other\'>UCD Component Version</a>"
 						}
+						// End of if (Packagerc == 0)
 					} else {
 						Msg = "Packaging resulted in a return code=${Packagerc}. Refer to ${ucdBuzToolLogName}."
 						println("${PipeLineName}[WARN]: ${Msg}")
@@ -928,10 +746,10 @@ pipeline {
 						currentBuild.result = "FAILURE" // Mark the job as failed.
 						
 						ucdDoDeployment = false // Do not deploy if packaging failed.
-					} // End of if (Packagerc == 0)
+					}
 					
 					if (pipeverbose) {
-						dir ("${DBBWorkDir}/${BuildOutputDir}") {
+						dir ("${BuildOutputDir}") {
 							sh "pwd ; ls -alT"
 						}
 					}
@@ -940,11 +758,11 @@ pipeline {
 			post {
 				always {
 					// Pick up the Packaging Tool Console Output (STDOUT).
-					dir ("${DBBWorkDir}") {
-						archiveArtifacts allowEmptyArchive: true,
-							artifacts: '*.log',
-							onlyIfSuccessful: false
-					}
+					// dir ("${DBBWorkDir}") {
+					// 	archiveArtifacts allowEmptyArchive: true,
+					// 		artifacts: '*.log',
+					// 		onlyIfSuccessful: false
+					// }
 					// Pick up the files created by the packaging
 					dir ("${DBBWorkDir}/${BuildOutputDir}") {
 						archiveArtifacts allowEmptyArchive: true,
@@ -967,26 +785,30 @@ pipeline {
 
 					if (BuildHasFiles) {
 						script {
-							ucdDeploymentLog = "${DBBWorkDir}/${ucdDeploymentLogName}"
+							ucdDeploymentLog = "${BuildOutputDir}/${ucdDeploymentLogName}"
 							println("${PipeLineName}[INFO]: UCD Deployment Log = ${ucdDeploymentLog}")
 							
+							// TODO: Create variable for SSL verify?
+							UcdDeployCmd = "ucdDeploy.sh -a ${ucdApplication} -p ${ucdApplicationProcess} -e ${ucdIntTestEnvironment} -d ${ucdComponent}:${ucdVersionName} -k"
+
 							tee("${ucdDeploymentLog}") {
-								step(
-									[$class: "UCDeployPublisher",
-										deploy: [
-										deployApp: ucdApplication,
-										deployDesc: "Requested from Jenkins",
-										deployEnv: ucdEnvironment,
-										deployOnlyChanged: false,
-										deployProc: ucdApplicationProcess,
-										deployVersions: ucdComponent + ":${ucdVersionName}"],
-									siteName: ucdSite])
+								UcdDeployrc = sh(script: "${UcdDeployCmd}", returnStatus: true)
+								// step(
+								//  	[$class: "UCDeployPublisher",
+								//  		deploy: [
+								//  		deployApp: ucdApplication,
+								//  		deployDesc: "Requested from Jenkins",
+								//  		deployEnv: ucdIntTestEnvironment,
+								//  		deployOnlyChanged: false,
+								//  		deployProc: ucdApplicationProcess,
+								//  		deployVersions: ucdComponent + ":${ucdVersionName}"],
+								//  	siteName: ucdSite])
 							}
 							
 							println("${PipeLineName}[INFO]: Gathering UCD Deployment Request URL.")
 							
 							// Locate the UCD Deployment Request URL in the output log.
-							def ucdpattern = java.util.regex.Pattern.compile("UrbanCode Deploy deployment logs for details : (.*)")
+							def ucdpattern = java.util.regex.Pattern.compile("Follow Process Request: (.*)")
 							def ucdmatcher = ucdpattern.matcher(readFile("${ucdDeploymentLog}"))
 							if (ucdmatcher.find()) {
 								def ucdrequestURL = "${ucdmatcher.group(1)}"
@@ -1007,10 +829,9 @@ pipeline {
 			post {
 				always {
 					// Pick up the Deployment Console Output (STDOUT).
-					dir ("${DBBWorkDir}") {
+					dir ("${DBBWorkDir}/${BuildOutputDir}") {
 						archiveArtifacts allowEmptyArchive: true,
-							artifacts: '*.log',
-							excludes: '*clist',
+							artifacts: ucdDeploymentLogName,
 							onlyIfSuccessful: false
 					}
 				}
@@ -1030,9 +851,9 @@ pipeline {
 						}
 					}
 					
-					dir("${WORKSPACE}/${zAppBuildProject}@tmp") { deleteDir() }
+					//dir("${WORKSPACE}/${zAppBuildProject}@tmp") { deleteDir() }
 					
-					dir("${WORKSPACE}/${AppProject}@tmp") { deleteDir() }
+					//dir("${WORKSPACE}/${AppProject}@tmp") { deleteDir() }
 
 					if (pipeverbose) {
 						println("${PipeLineName}[DEBUG]: Final Cleanup after deletes.")
@@ -1043,6 +864,16 @@ pipeline {
 					}
 				}
 			}
+			post {
+			// Clean after build
+				always {
+					cleanWs(cleanWhenNotBuilt: false,
+							deleteDirs: true,
+							disableDeferredWipeout: true,
+							notFailBuild: true)
+				}
+			}
+
 		} // End: stage ('Final Cleanup')
 	} // End: stages
 } // End: pipeline
