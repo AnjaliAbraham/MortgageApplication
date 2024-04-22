@@ -622,7 +622,7 @@ pipeline {
 							sh "echo ${PipeLineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
 						
-						BuildCmd = "dbbBuild.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ} ${zAppBuildVerbose} -t '--fullBuild'"
+						BuildCmd = "dbbBuild.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ} ${zAppBuildVerbose}"
 						println("${PipeLineName}[INFO]: Build Command = ${BuildCmd}")
 					
 						Buildrc = sh(script: "${BuildCmd}", returnStatus: true)
