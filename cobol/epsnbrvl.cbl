@@ -12,8 +12,7 @@
       *       INTEREST RATE
       *    OUTPUT:
       *       MONTHLY PAYMENT
-      * Test Aug 12
-      *    (C) 2023 IBM - 
+      *    (C) 2024 IBM
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. FLEX-ES.
