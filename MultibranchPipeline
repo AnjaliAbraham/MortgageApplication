@@ -19,6 +19,7 @@ def pipeverbose               = true  // Enabled Pipeline Debug Messages (true/f
 //                              environment.
 
 def JenkinsAgent              = "ztec-201-STC"
+def JenkinsX86Agent			  = "x86-builder"
 
 // Dependency Based Build Toolkit
 //
@@ -697,6 +698,49 @@ pipeline {
 				}
 			}
 		} // End: stage('Build')
+
+		stage('SonarQube Analysis') {
+
+			agent { label JenkinsX86Agent }
+
+			when {
+				expression { return ((DBBDoBuild == true) && (autoCancelled == false)) }
+			}
+
+			steps {
+				// Checkout Application Repo
+				// checkout scm
+
+				// Pull scanner configuration
+    			withSonarQubeEnv("zsonar1") {
+
+					// sh '''
+
+					// # Only on short living feature branches contributing to the next release
+					// BranchDuration="Short" 
+					// BaseBranch="main"
+					// HeadBranch="$AppBranch"
+
+					// if [ $BranchDuration == 'Short' ]; then
+
+					// 	CMD="gh pr list --base ${BaseBranch} --head ${HeadBranch} --repo ${env.GIT_URL} --json 'number' --jq '.[] | .number'"
+					//  	echo "${PipeLineName}[INFO] ${CMD}"
+
+					// fi
+
+					// sonar-scanner
+
+					// ''' // End SSH
+
+     				sh "sonar-scanner"
+    			}
+
+				// timeout(time: 1, unit: 'HOURS') {
+                // 	waitForQualityGate abortPipeline: true
+              	// }
+
+			}
+  		} // End: stage('Build')
 
 		stage('Packaging') {
 			when {
