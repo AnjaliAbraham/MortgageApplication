@@ -712,28 +712,31 @@ pipeline {
 				// checkout scm
 
 				// Pull scanner configuration
-    			withSonarQubeEnv("zsonar1") {
 
-					// sh '''
+				dir ("${WORKSPACE}/${AppName}") {
+					withSonarQubeEnv("zsonar1") {
 
-					// # Only on short living feature branches contributing to the next release
-					// BranchDuration="Short" 
-					// BaseBranch="main"
-					// HeadBranch="$AppBranch"
+						// sh '''
 
-					// if [ $BranchDuration == 'Short' ]; then
+						// # Only on short living feature branches contributing to the next release
+						// BranchDuration="Short" 
+						// BaseBranch="main"
+						// HeadBranch="$AppBranch"
 
-					// 	CMD="gh pr list --base ${BaseBranch} --head ${HeadBranch} --repo ${env.GIT_URL} --json 'number' --jq '.[] | .number'"
-					//  	echo "${PipeLineName}[INFO] ${CMD}"
+						// if [ $BranchDuration == 'Short' ]; then
 
-					// fi
+						// 	CMD="gh pr list --base ${BaseBranch} --head ${HeadBranch} --repo ${env.GIT_URL} --json 'number' --jq '.[] | .number'"
+						//  	echo "${PipeLineName}[INFO] ${CMD}"
 
-					// sonar-scanner
+						// fi
 
-					// ''' // End SSH
+						// sonar-scanner
 
-     				sh "sonar-scanner"
-    			}
+						// ''' // End SSH
+
+						sh "sonar-scanner"
+					}
+				}
 
 				// timeout(time: 1, unit: 'HOURS') {
                 // 	waitForQualityGate abortPipeline: true
