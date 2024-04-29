@@ -272,10 +272,6 @@ def StartDateTime             = ""         // Pipeline Start Date/Time.
 // Okay, Let's Begin
 StartDateTime = new Date()
 
-if (verbose) {
-	zAppBuildVerbose = "-v"
-}
-
 //
 // Pipeline - Begin the Pipeline.
 //
@@ -321,7 +317,7 @@ pipeline {
 					println("${PipeLineName}[INFO]: Start Date/Time              = " + StartDateTime)
 			
 					// Assess user provided parameters
-					if (params.equals("yes")){
+					if (params.PipelineVerboseLogging.equals("yes")){
 						zAppBuildVerbose = "-v"
 						pipeverbose = true
 					} else {
