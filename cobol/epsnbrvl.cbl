@@ -11,7 +11,7 @@
       *       NUMBER OF MONTHS
       *       INTEREST RATE
       *    OUTPUT:
-      *       MONTHLY PAYMENT
+      *       MONTHLY PAYMENT ***
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. FLEX-ES.
