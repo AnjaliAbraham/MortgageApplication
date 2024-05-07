@@ -77,7 +77,7 @@
       *
        A000-MAINLINE.
            MOVE EPSPARM-MAX-LENGTH              TO WS-IDX.
-           DISPLAY "HELLO FROM MINLINE epsnbrvl".
+
            MOVE LENGTH OF EPSPARM-VALIDATE-DATA TO WS-MAX-FIELD
            IF WS-IDX > WS-MAX-FIELD
               MOVE WS-MAX-FIELD TO WS-IDX
