@@ -122,6 +122,9 @@
            .
 
        A200-CALULATE-MONTH-PAYMENT.
+           IF WS-NUMBER-OF-MONTHS >= 20
+              COMPUTE WS-CALC-INTEREST = WS-CALC-INTEREST - 1
+           END-IF
            COMPUTE EPSPDATA-RETURN-MONTH-PAYMENT
                    = EPSPDATA-PRINCIPLE-DATA *
                      (WS-CALC-INTEREST *
