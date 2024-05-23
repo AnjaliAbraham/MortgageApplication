@@ -1,255 +1,128 @@
-// Name: MultiBranchReleaseBased.groovy
+// Name: MultiBranchPipeline
 //
 // Description: A sample Jenkins Declarative Multibranch pipeline job that demonstrates how to
-// implement a "Release-based delivery approach" Git flow branching model. Refer to README for more
-// information.
+// implement the IBM recommended Git flow branching model. 
+// https://ibm.github.io/z-devops-acceleration-program/docs/git-branching-model-for-mainframe-dev/
+// The pipeline uses Jenkins, IBM Dependency Based Build, SonarQube Scan and UrbanCode Deploy
+// and the Common Backend scripts
 //
-// Configuration: Review and customize the variable definition and Stepup stage sections.
+// Refer to README.md for more information.
 //
-//Debug Variables
-def loggerConfig              = true // Enable DBB Toolkit Tracing (true/false).  See DBBLogger Variable, below.
-def verbose                   = true  // Enable zAppBuild Verbose Tracing (true/false).
-def pipeverbose               = true  // Enabled Pipeline Debug Messages (true/false).
 
 // Jenkins
 //
 // Information required to identify Jenkins specific configuration values.
 //
-//   JenkinsAgent             - Name of the Jenkins Agent where the pipelinewill execute in the Jenkins
-//                              environment.
+//   JenkinsAgent             - Label of the Jenkins Agent where the pipeline
+//                              will execute in the Jenkins environment.
+def JenkinsAgent              = "ztec-201-STC" // Jenkins Node/Label under z/OS Unix System Services
+def JenkinsX86Agent			  = "x86-builder"  // Jenkins Node/Label to drive distributed actions, such as requisting SonarQube scan
 
-def JenkinsAgent              = "ztec-201-STC"
-def JenkinsX86Agent			  = "x86-builder"
-
-// Dependency Based Build Toolkit
-//
-// Information required to identify the DBB Toolkit version to use and where it is installed on
-// z/OS UNIX System Services.
-//
-//   DBBToolkitVRM            - DBB Toolkit Version (in VRM format).
-//   DBBToolkitRoot           - DBB Toolkit install root directory.
-//   DBBToolkitVersDir        - DBB Toolkit Version installed.  Maps to a sub-directory name under
-//                              DBBToolkitRoot.  Useful if you run with multiple versions of the DBB Tookit
-//   DBBgroovyz               - Location of the groovyz script.
-//   DBBLogger                - Switch string to turn on DBB Toolkit Logging. There are two types of logging
-//                              depending on the version of the DBB Toolkit.
-//
-//                                log4j2 - Applies to DBB Toolkit 1.n.n and below (log4j2.properties)
-//                                SLF4J  - Applies to DBB Toolkit 2.n.n and higher (simplelogger.properties)
-//
-//                              Properties files must reside in the "AppProject/AppName/application-conf"
-//                              folder. String will be set later on based on the version of the DBB Toolkit.
-
-def DBBToolkitVRM             = 200
-def DBBToolkitRoot            = "/usr/lpp/dbb"
-def DBBToolkitVersDir         = "v2r0"
-def DBBgroovyz                = "${DBBToolkitRoot}/${DBBToolkitVersDir}/bin/groovyz"
-// Debug Switches
-def DBBLogger                 = ""
-
-// Generic Build Solution (zAppBuild)
-//
-//   Variables that pertain to the generic build solution (zAppBuild), how it is obtained and where it will located.
-//   There are two (2) methods supported.
-//
-//   1. Clone zAppBuild from a server repository (Preferred).
-//   2. Use a previous installed z/OS UNIX System Services static image.
-//
-//   Clone zAppBuild from a server repository.
-//
-//     zAppBuildgitURL        - Repository URL. Required if zAppBuildDoCheckout=true.
-//     zAppBuildBranch        - Branch Name (Default="main").
-//     zAppBuildgitCredId     - GHE and PAT for Jenkins Pipeline Job.
-//     zAppBuildDoCheckout    - If true, perform zAppBuild Checkout.  Also see zAppBuildStatic.
-//     zAppBuildProject       - Name of the zAppBuild Project Folder under the Pipeline Workspace Directory.
-//                              (i.e., Pipeline Name/Branch). This is where the zAppBuild Repository will be cloned.
-//     zAppBuildVerbose       - Verbose string passed to the DBB Build script. Set later on based on the
-//                              value of pipeline verbose variable.
-//
-//   Use a previous z/OS UNIX System Services installed static image.
-//
-//     zAppBuildInstall       - Location on z/OS UNIX System Services of the static image of zAppBuild.
-//     zAppBuildStatic        - Set to true if using a static image of zAppBuild on z/OS UNIX System Services.
-//                              Will override the zAppBuildDoCheckout to false.
-//
-//   Both Methods
-//
-//     zAppBuild              - Location of the build groovy script. Path and name will be set later on based
-//                              on where zAppBuild is obtained. See zAppBuildStatic.
-//     zAppPkg                - Location of the UCD Packaging groovy script. Path and name will be set later on based
-//                              on where zAppBuild is obtained.  See zAppBuildStatic.
-
-def zAppBuildgitURL           = "git@<url>/dbb-zappbuild.git"
-def zAppBuildBranch           = "main"
-def zAppBuildgitCredId        = "<pat>"
-def zAppBuildDoCheckout       = true
-def zAppBuildProject          = "dbb-zappbuild"
-def zAppBuildVerbose          = ""
-
-def zAppBuildStatic           = true
-def zAppBuildInstall          = "/var/dbb/dbb-zappbuild_300/"
-
-def zAppBuild                 = ""
-def zAppPkg                   = ""
-
-def PipelineType			  = "build"
-
-// Application
-//
-//   Variables that pertain to the application being built, how it is obtained and where it is located.
-//   There are two (2) methods supported.
-//
-//   1. Jenkins Default Checkout (Preferred).
-//   2. Scripted Checkout (Used for Debugging).
-//
-//     AppgitURL              - Repository URL. Required if performing the Scripted Checkout Mothod (AppDoCheckout=true).
-//                              Otherwise, will be set by Jenkins GIT_URL Environmental Variable if the Jenkins
-//                              Default Checkout method is used.
-//     AppBranch              - Branch Name. Required if performing the Scripted Checkout Mothod (AppDoCheckout=true).
-//                              set by Jenkins GIT_BRANCH Environmental Variable if the Jenkins Default Checkout
-//                              method is used.  (Default="main")
-//     AppDoCheckout          - If true, skip Jenkins Default Checkout.  Will trigger a Scripted Checkout to
-//                              Clone Application Repository.
-//     AppProject             - Name of the Application Project Folder under the Pipeline Workspace Directory.
-//                              (i.e., Pipeline Name/Branch).  This is where the Application Repository will be cloned.
-//     AppName                - Name of the Application folder within the application repository.
-//     AppHLQ                 - Build destination High-Level Qualifier for any pipeline
-//
-
-
-def AppDoCheckout             = false
-def AppgitURL                 = "git@<url>/poc-workspace.git"
-def AppBranch                 = "main"
-def AppProject                = "app-workspace"
-def AppName                   = "MortgageApplication"
-def AppHLQ                    = "JENKINS.PIPELINE"
-
-// Dependency Based Build
-//
-//   Variables that pertain to the application build using IBM Dependency Based Build.
-//
-//     DBBDoBuild             - If true, perform the DBB Build.
-//     DBBWorkDir             - Working Directory root folder for build output. Set later on base on the
-//                              Pipeline Working Directory and Build Number.
-//     DBBMetaDataDb2         - If true, use Db2 to stow the DBB Metadata. Otherwise, if false, write
-//                              DBB Metadata to agent $HOME location. Applies to DBB Toolkit 2.0.0 and above.
-//                              Currently set to false for initial migration testing. Should be changed to
-//                              true for productions.
-//     DBBMetaDataURL         - Db2 JDBC URL for the Metadate Store. (Ex: jdbc:db2:<Db2 server location>)
-//                              Required for DBB Toolkit 2.0.0 and above, along with DBBMetaDataDb2 equal true.
-//     DBBMetaDataUserid      - Db2 User Identifier used to access the Metadate Store. Required for
-//                              DBB Toolkit 2.0.0 and above, along with DBBMetaDataDb2 equal true.
-//     DBBMetaDataPwd         - Db2 Password used to access the Metadata Store. Required for
-//                              DBB Toolkit 2.0.0 and above, along with DBBMetaDataDb2 equal true.
-//     DBBMetaDataAccess      - Metadata Store access string passed to the DBB Build script. Set later on
-//                              based on the DBB Toolkit version.
-
-def DBBDoBuild                = true
-def DBBWorkDir                = ""
-def DBBMetaDataDb2            = true  // For initial migration testing.  Preferred production is true.
-def DBBMetaDataURL            = "jdbc:db2:dummy" // using the db2 conf file
-def DBBMetaDataUserid         = "DBEHM"
-def DBBMetaDataPwd            = "/var/dbb/config/db2-pwd-file.xml"
-def DBBMetaDataAccess         = ""
-def DBBPropFiles              = "--propFiles /var/dbb/dbb-zappbuild-config/build.properties,/var/dbb/dbb-zappbuild-config/datasets.properties,/var/jenkins/zappbuild_config/zappbuild.jenkins.properties" // fileStore: /var/dbb/dbb-zappbuild-config/dbb-db2-metadatastore-jenkins.properties
-
+// Debug Variables
+def pipeverbose               = true  // Enabled Pipeline Debug Messages (true/false).
 
 // Lifecycle
 //   
 // Variables for lifecycle management
+//
+//     PipelineType           - The type of pipeline relating to the development lifecycle. Set by the user via
+//                              pipeline parameter. Potential values:
+//                               preview
+//                               build (default)
+//                               release
+//     ReleaseType            - Defininig the information for the semantic versioning to compute release candidate tags and release names.
+//                              TODO - Further enhancement to automatically compute release candidate tag
+def PipelineType			  = "build"
+def ReleaseType               = ""
 
-//     ReleaseType  - Defininig the information for the semantic versioning to compute release candidate tags and release names.
+// Application
+//
+//     AppName                - Name of the Application folder within the application repository.
+//     AppHLQ                 - Build destination High-Level Qualifier for any pipeline
+//
+def AppName                   = "MortgageApplication"
+def AppHLQ                    = "JENKINS.PIPELINE"
 
-ReleaseType=""
+// Generic Build Solution (zAppBuild)
+//
+//   Variables that pertain to the generic build solution zAppBuild and Common Backend Script dbbBuild.sh
+//
+//     zAppBuildVerbose       - Verbose string passed to the DBB Build script. Set later on based on the
+//                              value of pipeline verbose variable.
+//     dbbDoBuild             - If true, perform the DBB Build. Computed in Branch Contol stage
+def zAppBuildVerbose          = ""
+def dbbDoBuild                = true
 
+// Software Analysis with SonarQube
+//
+//   Variables that pertain to the software analysis stage
+//
+//     sonarQubeConnection    - Name of the configured sonarQube Connection in Jenkins
+//     sonarQubeDoScan        - If true, perform the Sonar analysis. Computed in Branch Contol stage
+def sonarQubeConnection       = "zsonar1" // Configured SonarQube connection
+def sonarQubeDoScan           = true 
+
+// UrbanCode Deploy Packaging
+//
+//   Variables that pertain to the Package stage using UrbanCode Deploy buztool and the Common Backend Script ucdPackaging.sh
+//
+//     ucdDoPackaging         - Internal Package Switch. Controls whether the packaging step should be executed.
+//     ucdApplication         - UCD Application.
+//                              Default - AppName
+//     ucdComponent           - UCD Component.
+//                              Default - AppName
+//
+//     ucdVersionName         - UCD Component Name Prefix. The Version Name will be updated later to contain
+//                              this prefix value, along with the name of the pipeline type and the
+//                              build number in the format of "ucdVersionName-pipelineType-buildnumber"
+//                              Default - AppName
+//     ucdDoPackaging         - If true, perform the Packaging.
+//     ucdDoDeployment        - If true, perform the Deployment.
+
+//     ucdBuzToolLogName      - File Name of the Packaging Log.
+//     ucdBuzToolLog          - Location of the Packaging Log. Path and name will be set later on based on
+//                              the DBB Workspace and Build Number.
+//     ucdDoDeployment        - Deployment Switch. Controls whether the deployment step should be executed.
+def ucdDoPackaging            = true                     // If true, perform Package Step.
+def ucdApplication            = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
+def ucdComponent              = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
+def ucdVersionName            = "${AppName}"             // This is an override to the DAT environment. This should ideally match the AppName property
+def ucdBuzToolLogName         = "buztool.log"            // Buztool Log Name.
+def ucdBuzToolLog             = ""                       // Buztool Path and Log Name.
+
+// UrbanCode Deploy Request Deployment
+//
+//   Variables that pertain to the Deploy stage using UrbanCode Deploy and the Common Backend Script ucdDeploy.sh
+//
+//     ucdApplicationProcess  - UCD Application Process name to perform application deployment
+//     ucdEnvironment         - UCD Environment Name for which the pipeline will request a deployment
+//     ucdDeploymentLogName   - File Name of the UCD Deployment Log.
+//     ucdDeploymentLog       - Location of the UCD Deployment Log. Path and name will be set later on based on
+//                              the Jenkins build Workspace name.
+def ucdDoDeployment           = false                 // If true, perform Deployment Step.
+def ucdApplicationProcess     = "appDeployment"
+def ucdEnvironment            = "Integration-Test"    
+def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
+def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
 
 // Jenkins
 //
 //   Variables that pertain to Jenkins.
 //
-//     PipeLineName           - Supplied by Jenkins JOB_NAME Environmental Variable.
+//     PipelineName           - Supplied by Jenkins JOB_NAME Environmental Variable.
 //     BuildNumber            - Supplied by Jenkins BUILD_NUMBER Environemntal Variable. Value will be
 //                              eight (8) characters in length, padded to the left with zeros (0).
-
-def PipeLineName              = ""
+def PipelineName              = ""
 def BuildNumber               = ""
-
-// UrbanCode Deploy
-//
-//   Variables that pertain to the Package and Deploy using UrbanCode Deploy.
-//
-//     ucdURL                 - UCD Server URL.
-//     ucdSite                - UCD Profile Name defined in Jenkins System Configuration.
-//     ucdApplication         - UCD Application.
-//     ucdApplicationProcess  - UCD Application Process.
-//     ucdProcess             - UCD Process.
-//     ucdComponent           - UCD Component.
-//     ucdResource            - UCD Resource.
-//     ucdEnvironment         - UCD Environment Prefix. The Environment Name will be updated later to contain
-//                              this prefix value, along with the name of the Branch being processed in
-//                              the format of "ucdEnvironment-branchname", where branch name is:
-//
-//                                Master
-//                                Production
-//                                Release
-//                                Development
-//
-//     ucdVersionName         - UCD Artfactory Package Prefix. The Version Name will be updated later to contain
-//                              this prefix value, along with the name of the Branch being processed and the
-//                              build number in the format of "ucdVersionName-branchname-buildnumber", where
-//                              branch name is:
-//
-//                                Master
-//                                Production
-//                                Release
-//                                Development
-//
-//     ucdBuzTool             - Location of the buztool shell script. Path and name will be set later on based
-//                              on where zAppBuild is obtained.  See zAppBuildStatic.
-//     ucdDoPackaging         - If true, perform the Packaging.
-//     ucdDoDeployment        - If true, perform the Deployment.
-//     ucdDeploymentLogName   - File Name of the UCD Deployment Log.
-//     ucdDeploymentLog       - Location of the UCD Deployment Log. Path and name will be set later on based on
-//                              the DBB Workspace and Build Number.
-//     ucdBuzToolLogName      - File Name of the Packaging Log.
-//     ucdBuzToolLog          - Location of the Packaging Log. Path and name will be set later on based on
-//                              the DBB Workspace and Build Number.
-//     ucdDoPackaging         - Package Switch. Controls whether the packaging step should be executed.
-//     ucdDoDeployment        - Deployment Switch. Controls whether the deployment step should be executed.
-
-def ucdURL                    = "https://ucd.dat.ibm.com:8443"
-def ucdSite                   = "ztecEnv96"
-def ucdApplication            = "MortgageApplication2"
-def ucdApplicationProcess     = "appDeployment"
-def ucdProcess                = "POC-Process"
-def ucdComponent              = "MortgageApplication2"
-def ucdResource               = "POC-Resource"
-def ucdEnvironment            = ""
-def ucdIntTestEnvironment     = "Integration-Test"    // TODO: Remove once logic is in place for ucdEnvironment
-def ucdVersionName            = "MortgageApplication"
-
-def ucdBuzTool                = ""                    // Set later based on where zAppBuild is obtained. See zAppBuildStatic.
-def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
-def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
-def ucdBuzToolLogName         = "buztool.log"         // Buztool Log Name.
-def ucdBuzToolLog             = ""                    // Buztool Path and Log Name.
-def ucdDoPackaging            = true                  // If true, perform Package Step.
-def ucdDoDeployment           = false                 // If true, perform Deployment Step.
 
 // Branch Controls
 //
 //   Variables that pertain to Repository Branches.
 //
 //     BranchOkay               - Process controls for Branches that have been defined.
-//     BranchDuration           - Signifies the type of the Branch. This value will be set later on. There are two type:
-//
-//                                  Long  - Indicates the branch is long living.
-//                                  Short - Indicates the branch is short living.
-
 def BranchOkay                = false
-def BranchDuration            = ""                 // Duration of the branch.
 
-// Constants and Variables
+// Internal Constants and Variables
 def BuildCmd                  = ""         // DBB Build Command.
 def Buildrc                   = 0          // DBB Build Command Return Code.
 def BuildOutputList           = ""         // List of timestamped directories under Jenkins Build Directory.
@@ -276,9 +149,10 @@ StartDateTime = new Date()
 // Pipeline - Begin the Pipeline.
 //
 pipeline {
+	
 	agent { label JenkinsAgent }
+
 	options {
-		skipDefaultCheckout(AppDoCheckout)
 		checkoutToSubdirectory("${AppName}") // Added AppName for checkout dir of implizit checkout
 	}
 	environment {
@@ -287,10 +161,12 @@ pipeline {
 	}
 	
 	stages {
-		stage ('Environment Setup') {
+		
+		stage ('Pipeline Setup') {
 			steps {
 				script {
 
+					// Required Input Parameters
 					properties([
 						parameters([
 							choice(
@@ -314,7 +190,7 @@ pipeline {
 						])
 					])
 
-					println("${PipeLineName}[INFO]: Start Date/Time              = " + StartDateTime)
+					println("${PipelineName}[INFO]: Start Date/Time              = " + StartDateTime)
 			
 					// Assess user provided parameters
 					if (params.PipelineVerboseLogging.equals("yes")){
@@ -331,127 +207,93 @@ pipeline {
 					Buildrc = 0
 
 					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]:   Format yyyyMMdd.hhmmss.mmm = " + StartDateTime.format("yyyyMMdd.hhmmss.mmm"))
-						println("${PipeLineName}[DEBUG]:   Format yyyyMMdd.HHmmss.mmm = " + StartDateTime.format("yyyyMMdd.HHmmss.mmm"))
+						println("${PipelineName}[DEBUG]:   Format yyyyMMdd.hhmmss.mmm = " + StartDateTime.format("yyyyMMdd.hhmmss.mmm"))
+						println("${PipelineName}[DEBUG]:   Format yyyyMMdd.HHmmss.mmm = " + StartDateTime.format("yyyyMMdd.HHmmss.mmm"))
 						sh "env"
 					}
-
-					// Set up DBB Toolkit Logging
-					if (loggerConfig) {
-						if (DBBToolkitVRM < 200) {
-							// DBB Toolkit 1.n.n and below uses log4j2. Set path to log4j2.properties.
-							DBBLogger = "-Dlog4j.configurationFile=file:${WORKSPACE}/${AppProject}/${AppName}/application-conf/log4j2.properties"
-						} else {
-							// DBB Toolkit 2.n.n and higher uses Simple Logging Facade for Java (SLF4J). Set CLASSPATH to simplelogger.properties location.
-							// DBBLogger  = "-classpath ${WORKSPACE}/${AppProject}/${AppName}/application-conf"
-							DBBLogger  = "-classpath /var/jenkins/zappbuild_config"
-						}
-					}
 					
-					// Set up Metadata Store Credentials. Only applies to DBB Toolkit V2.0.0 and above.
-					if ( (DBBToolkitVRM >= 200) && (DBBMetaDataDb2 == true) ) {
-						DBBMetaDataAccess = "--id ${DBBMetaDataUserid} --pwFile ${DBBMetaDataPwd} --url ${DBBMetaDataURL}"
-					} else {
-						DBBMetaDataAccess = "" // Not required for DBB Toolkit prior to V2.0.0.
-					}
-			
-					// Determine where zAppBuild is obtained, either from static location or cloned location.
-					if (zAppBuildStatic) {
-						zAppBuildDoCheckout   = false // Safety Measure to prevent static copy from getting deleted during clean up step.
-						zAppBuild             = "${zAppBuildInstall}/build.groovy"
-						zAppPkg               = "/var/dbb/extensions/dbb20/Pipeline/CreateUCDComponentVersion/dbb-ucd-packaging.groovy"
-						ucdBuzTool            = "/var/ucd-agent/bin/buztool.sh"
-					} else {
-						zAppBuild             = "${zAppBuildProject}/build.groovy"
-						zAppPkg               = "${zAppBuildProject}/dbb-ucd-packaging.groovy"
-						ucdBuzTool            = "${zAppBuildProject}/buztool.sh"
-					}
-				}
-			}
-		} // End: stage ('Environment Setup')
-		stage ('Branch Controls Setup') {
-			steps {
-				script {
-					
-					// If Jenkins Default Checkout requested for the Application, obtain the URL of the
-					// Repository and the Branch from Jenkins.  Otherwise use the default previously defined
-					// in AppgitURL and pick up the AppBranch from Jenkins.
-					if (AppDoCheckout == false) {
-						AppgitURL = "${env.GIT_URL}"
-						AppBranch = "${env.GIT_BRANCH}"
-					} else {
-						//AppgitURL = scm.GIT_URL
-						AppBranch = "${env.BRANCH_NAME}"
-					}
+					// Pick up the AppBranch from Jenkins.
+					AppBranch = "${env.BRANCH_NAME}"
 					
 					// Fetch the Pipeline Name and Build Number.  Set up and format the DBB Working
 					// directory for the build results.
-					PipeLineName   = env.JOB_NAME.split("/")
-					PipeLineName   = PipeLineName[0]
+					PipelineName   = env.JOB_NAME.split("/")
+					PipelineName   = PipelineName[0]
+
 					BuildNumber    = "${env.BUILD_NUMBER}"
 					BuildNumber    = BuildNumber.padLeft(8,"0") // Make Build Directories easier to sort.
 					
-					//DBBWorkDir     = "${WORKSPACE}/BUILD-${BuildNumber}" // DBB Build Results Root Directory.
+					//Build directory
 					BuildDir       = "${WORKSPACE}"
 
-					// Based on the Branch, set up what type of processing should be performed.  Supported branches.
-					// are:
-					//
-					//     master/main - Base branch after application migration from z/OS.
-					//                   Used to perform validation testing of the build process using load modules.
-					//                   This branch is used as a historical archive.
-					//     production  - Production.
-					//     release     - Release.
-					//     development - Development.
-					
+					// Branch Control Setup
 					Branch         = env.BRANCH_NAME.toUpperCase()
 					BranchOkay     = false
 					PipelineTypeUpper = PipelineType.toUpperCase()
 					
+					// Configure the stages for the main branch
 					if  ( (Branch.startsWith('MAIN') == true) ) {
-						
-						BranchDuration = "Long"
-						
-						ucdVersionName = "${ucdVersionName}-Main-${PipelineTypeUpper}-${BuildNumber}" // Package Version Name.
-						ucdEnvironment = "${ucdEnvironment}-Main" // Deployment Environment.
-						
 
-						DBBDoBuild      = true   // Perform DBB Build.
+						dbbDoBuild      = true  // Perform DBB Build.
+						sonarQubeDoScan = true  // Perform Sonar scan.
 						ucdDoPackaging  = true  // Perform the Packaging.
 						ucdDoDeployment = true  // Perform the Deployment.
+
+						ucdVersionName = "${ucdVersionName}-Main-${PipelineTypeUpper}-${BuildNumber}" // Package Version Name.
 
 						BranchOkay = true
 					}
 
-					if  (Branch.startsWith('FEATURE') == true) {
-						
-						BranchDuration = "Short"
-						
-						DBBDoBuild      = true   // Perform DBB Build.
-						ucdDoPackaging  = true  // Perform the Packaging. Up to the developer to install it.
-						ucdDoDeployment = false  // Do Not Perform the Deployment.
-						AppBranch
-						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".") // Package Version Name.
+					// Configure the stages for feature and hotfix branches
+					if  (Branch.startsWith('FEATURE') == true || Branch.startsWith('HOTFIX') == true) {
 
+						dbbDoBuild      = true  // Perform DBB Build.
+						sonarQubeDoScan = true  // Perform Sonar scan.
+						ucdDoPackaging  = true  // Perform the Packaging. Up to the developer to install it.
+						ucdDoDeployment = false // Do Not Perform the Deployment.
+
+						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".") // Prelimenary Package Version Name.
 
 						BranchOkay = true
+					}
+
+					// Configure the stages for RELEASE and EPIC branches
+					if  (Branch.startsWith('RELEASE') == true || Branch.startsWith('EPIC') == true) {
+						
+						dbbDoBuild      = true  // Perform DBB Build.
+						sonarQubeDoScan = true  // Perform Sonar scan.
+						ucdDoPackaging  = true  // Perform the Packaging. Up to the developer to install it.
+						ucdDoDeployment = false // Do Not Perform the Deployment.
+
+						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
+
+						BranchOkay = true
+					}
+
+					// Manage preview pipelines
+					if  ( (PipelineTypeUpper.startsWith('PREVIEW') == true) ) {
+						dbbDoBuild          = true
+						// Skip any subsequent steps
+						sonarQubeDoScan     = false
+						ucdDoPackaging      = false
+						ucdDoDeployment     = false
 					}
 					
 					// If Branch Proceesing has not been defined, gracefully terminate the Pipeline.
 					if (BranchOkay == false) {
 						autoCancelled       = true
-						zAppBuildDoCheckout = false
-						AppDoCheckout       = false
-						DBBDoBuild          = false
+						dbbDoBuild          = false
+						sonarQubeDoScan     = false
 						ucdDoPackaging      = false
 						ucdDoDeployment     = false
 					}
 
-					println("${PipeLineName}[INFO]: AppBranch = ${AppBranch} .")
+					println("${PipelineName}[INFO]: AppBranch = ${AppBranch} .")
 					
 				}
 			}
-		} // End: stage ('Setup')
+		} // End: stage ('Pipeline Setup')
+
 		stage ('Parameters and Values') {
 			steps {
 				script {
@@ -468,63 +310,38 @@ pipeline {
 					println("*     env.GIT_BRANCH          : ${env.GIT_BRANCH}")
 					println("*     env.BRANCH_NAME         : ${env.BRANCH_NAME}")
 					println("*     env.BUILD_NUMBER        : ${env.BUILD_NUMBER}")
-					println("*     env.CHANGE_URL          : ${env.CHANGE_URL}")
+					println("*     env.CHANGE_URL          : ${env.CHANGE_URL}") // If this is a PR build
 					println("*     WORKSPACE               : ${WORKSPACE}")
 					println("*     BuildNumber             : ${BuildNumber}")
-					println("*     PipeLineName            : ${PipeLineName}")
+					println("*     PipelineName            : ${PipelineName}")
 					println("*     JenkinsAgent            : ${JenkinsAgent}")
 					println("*")
-					println("*   DBB Toolkit")
-					println("*     DBBToolkitVRM           : ${DBBToolkitVRM}")
-					println("*     DBBToolkitRoot          : ${DBBToolkitRoot}")
-					println("*     DBBToolkitVersDir       : ${DBBToolkitVersDir}")
-					println("*     DBBgroovyz              : ${DBBgroovyz}")
-					println("*     DBBLogger               : ${DBBLogger}")
-					println("*")
-					println("*   zAppBuild")
-					println("*     zAppBuildgitURL         : ${zAppBuildgitURL}")
-					println("*     zAppBuildBranch         : ${zAppBuildBranch}")
-					println("*     zAppBuildgitCredId      : ${zAppBuildgitCredId}")
-					println("*     zAppBuildDoCheckout     : ${zAppBuildDoCheckout}")
-					println("*     zAppBuildProject        : ${zAppBuildProject}")
-					println("*     zAppBuildVerbose        : ${zAppBuildVerbose}")
-					println("*     zAppBuildStatic         : ${zAppBuildStatic}")
-					println("*     zAppBuildInstall        : ${zAppBuildInstall}")
-					println("*     zAppBuild               : ${zAppBuild}")
-					println("*     zAppPkg                 : ${zAppPkg}")
-					println("*")
 					println("*   Application")
-					println("*     AppgitURL               : ${AppgitURL}")
 					println("*     AppBranch               : ${AppBranch}")
-					println("*     AppDoCheckout           : ${AppDoCheckout}")
-					println("*     AppProject              : ${AppProject}")
 					println("*     AppName                 : ${AppName}")
 					println("*     AppHLQ                  : ${AppHLQ}")
 					println("*     BuildDir                : ${BuildDir}")
 					println("*")
-					println("*   DBB")
-					println("*     DBBDoBuild              : ${DBBDoBuild}")
-					//println("*     DBBWorkDir              : ${DBBWorkDir}")
-					println("*     DBBMetaDataDb2          : ${DBBMetaDataDb2}")
-					println("*     DBBMetaDataURL          : ${DBBMetaDataURL}")
-					println("*     DBBMetaDataUserid       : ${DBBMetaDataUserid}")
-					println("*     DBBMetaDataPwd          : ${DBBMetaDataPwd}")
+					println("*   Build/zAppBuild")
+					println("*     zAppBuildVerbose        : ${zAppBuildVerbose}")
+					println("*     dbbDoBuild              : ${dbbDoBuild}")
 					println("*")
-					println("*   UCD")
-					println("*     ucdURL                  : ${ucdURL}")
-					println("*     ucdSite                 : ${ucdSite}")
-					println("*     ucdApplication          : ${ucdApplication}")
-					println("*     ucdApplicationProcess   : ${ucdApplicationProcess}")
-					println("*     ucdProcess              : ${ucdProcess}")
-					println("*     ucdComponent            : ${ucdComponent}")
-					println("*     ucdEnvironemnt          : ${ucdEnvironment}")
-					println("*     ucdResource             : ${ucdResource}")
-					println("*     ucdVersionName          : ${ucdVersionName}")
-					println("*     ucdBuzTool              : ${ucdBuzTool}")
-					println("*     ucdDeploymentLogName    : ${ucdDeploymentLogName}")
-					println("*     ucdBuzToolLogName       : ${ucdBuzToolLogName}")
+					println("*   Anaylsis/SonarQube")
+					println("*     sonarQubeConnection     : ${sonarQubeConnection}")
+					println("*     sonarQubeDoScan         : ${sonarQubeDoScan}")
+					println("*")										
+					println("*   Packaging/UCD")
 					println("*     ucdDoPackaging          : ${ucdDoPackaging}")
+					println("*     ucdApplication          : ${ucdApplication}")
+					println("*     ucdComponent            : ${ucdComponent}")
+					println("*     ucdVersionName          : ${ucdVersionName}")
+					println("*     ucdBuzToolLogName       : ${ucdBuzToolLogName}")
+					println("*")
+					println("*   Deployment/UCD")
 					println("*     ucdDoDeployment         : ${ucdDoDeployment}")
+					println("*     ucdApplicationProcess   : ${ucdApplicationProcess}")
+					println("*     ucdEnvironemnt          : ${ucdEnvironment}")
+					println("*     ucdDeploymentLogName    : ${ucdDeploymentLogName}")
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -532,8 +349,6 @@ pipeline {
 					println("*")
 					println("*   Environmental")
 					println("*     HOME                    : ${HOME}")
-					println("*     DBB_HOME                : ${DBB_HOME}")
-					println("*     DBB_CONF                : ${DBB_CONF}")
 					println("*     CLASSPATH               : ${CLASSPATH}")
 					println("*     PATH                    : ${PATH}")
 					println("*     JAVA_HOME               : ${JAVA_HOME}")
@@ -544,98 +359,41 @@ pipeline {
 			}
 		} // End: stage ('Parameters and Values')
 
-	/*
-		stage ('Cleanup Workspace') {
-			when {
-				expression { return (autoCancelled == false) }
-			}
-			steps {
-				script {
-					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: Cleanup before deletes.")
-
-						dir("${WORKSPACE}") {
-							sh "pwd ; ls -al"
-						}
-					}
-					
-					if (zAppBuildDoCheckout) {
-						dir("${WORKSPACE}/${zAppBuildProject}") { deleteDir() }
-						dir("${WORKSPACE}/${zAppBuildProject}@tmp") { deleteDir() }
-					}
-					
-					if (AppDoCheckout) { // Bypass if skipDefaultCheckout(false). Has already been checkout by Jenkins.
-						dir("${WORKSPACE}/${AppProject}") { deleteDir() }
-					}
-					
-					dir("${WORKSPACE}/${AppProject}@tmp") { deleteDir() }
-					
-					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: Cleanup after deletes.")
-
-						dir("${WORKSPACE}") {
-							sh "pwd ; ls -al"
-						}
-					}
-				}
-			}
-		} // End: stage ('Cleanup Workspace')
-	*/
-	/*	stage('Show Workspace') {
-			when {
-				expression { return ((pipeverbose == true) && (autoCancelled == false)) }
-			}
-			steps {
-				script {
-					println("${PipeLineName}[INFO]: Show Workspace Information.")
-					
-					dir("${WORKSPACE}") {sh "pwd ; ls -al"}
-					
-					dir("${WORKSPACE}/${AppName}") {
-						sh "git status"
-						sh "git show -s --pretty=%D HEAD"
-					}
-
-				}
-			}
-		} // End: stage('Show Workspace')
-	*/
+	
 		stage('Build') {
 			when {
-				expression { return ((DBBDoBuild == true) && (autoCancelled == false)) }
+				expression { return ((dbbDoBuild == true) && (autoCancelled == false)) }
 			}
 			steps {
 				script {
-					println("${PipeLineName}[INFO]: DBB Build Starting.")
+					println("${PipelineName}[INFO]: DBB Build Starting.")
 					MsgHdr = "<strong>Build Step:</strong>"
 					
 					Buildrc = 0
-					
-							
-						
+											
 						if (pipeverbose) {
-							sh "echo ${PipeLineName}[DEBUG]: HOME        = ${HOME}"
-							sh "echo ${PipeLineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
-							sh "echo ${PipeLineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
-							sh "echo ${PipeLineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
+							sh "echo ${PipelineName}[DEBUG]: HOME        = ${HOME}"
+							sh "echo ${PipelineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
+							sh "echo ${PipelineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
+							sh "echo ${PipelineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
 						
 						BuildCmd = "dbbBuild.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ} ${zAppBuildVerbose}"
-						println("${PipeLineName}[INFO]: Build Command = ${BuildCmd}")
+						println("${PipelineName}[INFO]: Build Command = ${BuildCmd}")
 					
 						Buildrc = sh(script: "${BuildCmd}", returnStatus: true)
 
 						
 						if (pipeverbose) {
-							sh "echo ${PipeLineName}[DEBUG]: HOME        = ${HOME}"
-							sh "echo ${PipeLineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
-							sh "echo ${PipeLineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
-							sh "echo ${PipeLineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
+							sh "echo ${PipelineName}[DEBUG]: HOME        = ${HOME}"
+							sh "echo ${PipelineName}[DEBUG]: DBB_HOME    = ${DBB_HOME}"
+							sh "echo ${PipelineName}[DEBUG]: DBB_CONF    = ${DBB_CONF}"
+							sh "echo ${PipelineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
 						
 						BuildOutputDir = "${BuildDir}/logs"
 
-						println("${PipeLineName}[INFO]: Build Output Folder = ${BuildOutputDir}")
+						println("${PipelineName}[INFO]: Build Output Folder = ${BuildOutputDir}")
 					
 						if (pipeverbose) {
 							// Show the contents of the DBB Build Directory.
@@ -652,28 +410,28 @@ pipeline {
 							}
 						
 							if (pipeverbose) {
-								println("${PipeLineName}[DEBUG]: BuildFile           = " + BuildFile)
-								println("${PipeLineName}[DEBUG]: BuildFile.length    = " + BuildFile.length)
-								println("${PipeLineName}[DEBUG]: BuildFile[0].length = " + BuildFile[0].length)
+								println("${PipelineName}[DEBUG]: BuildFile           = " + BuildFile)
+								println("${PipelineName}[DEBUG]: BuildFile.length    = " + BuildFile.length)
+								println("${PipelineName}[DEBUG]: BuildFile[0].length = " + BuildFile[0].length)
 							}
 						
 							BuildHasFiles = (BuildFile.length > 0) && (BuildFile[0].length > 0)
 						
 							if (BuildHasFiles) {
 								Msg     = "Build resulted in updated files."
-								println("${PipeLineName}[INFO]: ${Msg}")
+								println("${PipelineName}[INFO]: ${Msg}")
 								createSummary icon:"accept.svg", text: "${MsgHdr} ${Msg}"
 							} else {
 								Buildrc = 4
 								Msg     = "Build resulted in no updated files."
-								println("${PipeLineName}[WARN]: ${Msg}")
+								println("${PipelineName}[WARN]: ${Msg}")
 								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
 								ucdDoPackaging  = false // Do not package if nothing was built.
 								ucdDoDeployment = false // Do not deploy is nothing was built.
 							}
 						} else {
 							Msg = "Build resulted in a return code=${Buildrc}. Refer to Jenkins Console Output Log."
-							println("${PipeLineName}[WARN]: ${Msg}")
+							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 						
 							currentBuild.result = "FAILURE" // Mark the job as failed.
@@ -697,50 +455,23 @@ pipeline {
 		} // End: stage('Build')
 
 		stage('SonarQube Analysis') {
-
+			// Application repository is automatically checked out
 			agent { label JenkinsX86Agent }
 
 			when {
-				expression { return ((DBBDoBuild == true) && (autoCancelled == false)) }
+				expression { return ((sonarQubeDoScan == true) && (autoCancelled == false)) }
 			}
 
 			steps {
-				// Checkout Application Repo
-				// checkout scm
-
 				// Pull scanner configuration
-
 				dir ("${WORKSPACE}/${AppName}") {
-					withSonarQubeEnv("zsonar1") {
-
-						// sh '''
-
-						// # Only on short living feature branches contributing to the next release
-						// BranchDuration="Short" 
-						// BaseBranch="main"
-						// HeadBranch="$AppBranch"
-
-						// if [ $BranchDuration == 'Short' ]; then
-
-						// 	CMD="gh pr list --base ${BaseBranch} --head ${HeadBranch} --repo ${env.GIT_URL} --json 'number' --jq '.[] | .number'"
-						//  	echo "${PipeLineName}[INFO] ${CMD}"
-
-						// fi
-
-						// sonar-scanner
-
-						// ''' // End SSH
-
+					withSonarQubeEnv(sonarQubeConnection) {
 						sh "sonar-scanner"
 					}
 				}
 
-				// timeout(time: 1, unit: 'HOURS') {
-                // 	waitForQualityGate abortPipeline: true
-              	// }
-
 			}
-  		} // End: stage('Build')
+  		} // End: stage('SonarQube Analysis')
 
 		stage('Packaging') {
 			when {
@@ -748,15 +479,15 @@ pipeline {
 			}
 			steps {
 				script {
-					println("${PipeLineName}[INFO]: Packaging Starting.")
+					println("${PipelineName}[INFO]: Packaging Starting.")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
 					ucdBuzToolLog = "${BuildOutputDir}/${ucdBuzToolLogName}"
 
-					println("${PipeLineName}[INFO]: BuzTool Log = ${ucdBuzToolLog}.")
+					println("${PipelineName}[INFO]: BuzTool Log = ${ucdBuzToolLog}.")
 					
 					PackageCmd = "ucdPackaging.sh -w ${BuildDir} -v ${ucdVersionName} -c ${ucdComponent}  -u ${env.BUILD_URL} -b ${AppBranch} -e /var/jenkins/zappbuild_config/MortgageAppArtifactRepository.properties"
-					println("${PipeLineName}[INFO]: Package Command = ${PackageCmd}")						
+					println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")						
 					
 					tee("${ucdBuzToolLog}") {
 					Packagerc = sh(script: "${PackageCmd}", returnStatus: true)
@@ -770,7 +501,7 @@ pipeline {
 							sh "chtag -c UTF-8 shiplist-utf-8.xml"
 						}
 						
-						println("${PipeLineName}[INFO]: Gathering UCD Component Version URL.")
+						println("${PipelineName}[INFO]: Gathering UCD Component Version URL.")
 						
 						// Locate the UCD Component Version URL in the output log.
 						def buzpattern = java.util.regex.Pattern.compile("version.url -> (.*)")
@@ -778,13 +509,13 @@ pipeline {
 						if (buzmatcher.find()) {
 							def buzrequestURL = "${buzmatcher.group(1)}"
 							buzmatcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-							println("${PipeLineName}[INFO]: UCD Component Version: ${buzrequestURL}")
+							println("${PipelineName}[INFO]: UCD Component Version: ${buzrequestURL}")
 							createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$buzrequestURL\' target=\'_other\'>UCD Component Version</a>"
 						}
 						// End of if (Packagerc == 0)
 					} else {
 						Msg = "Packaging resulted in a return code=${Packagerc}. Refer to ${ucdBuzToolLogName}."
-						println("${PipeLineName}[WARN]: ${Msg}")
+						println("${PipelineName}[WARN]: ${Msg}")
 						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 						
 						currentBuild.result = "FAILURE" // Mark the job as failed.
@@ -801,14 +532,8 @@ pipeline {
 			}
 			post {
 				always {
-					// Pick up the Packaging Tool Console Output (STDOUT).
-					// dir ("${DBBWorkDir}") {
-					// 	archiveArtifacts allowEmptyArchive: true,
-					// 		artifacts: '*.log',
-					// 		onlyIfSuccessful: false
-					// }
 					// Pick up the files created by the packaging
-					dir ("${DBBWorkDir}/${BuildOutputDir}") {
+					dir ("${BuildOutputDir}") {
 						archiveArtifacts allowEmptyArchive: true,
 							artifacts: '*.xml,*.log',
 							excludes: '*clist',
@@ -818,38 +543,28 @@ pipeline {
 			}
 		} // End: stage('Packaging')
 
-		stage('Deployment') {
+		stage('Deploy to INT') {
 			when {
 				expression { return ((ucdDoDeployment == true) && (autoCancelled == false)) }
 			}
 			steps {
 				script {
-					println("${PipeLineName}[INFO]: Deployment Starting.")
+					println("${PipelineName}[INFO]: Deployment Starting.")
 					MsgHdr = "<strong>Deployment Step:</strong>"
 
 					if (BuildHasFiles) {
 						script {
 							ucdDeploymentLog = "${BuildOutputDir}/${ucdDeploymentLogName}"
-							println("${PipeLineName}[INFO]: UCD Deployment Log = ${ucdDeploymentLog}")
+							println("${PipelineName}[INFO]: UCD Deployment Log = ${ucdDeploymentLog}")
 							
 							// TODO: Create variable for SSL verify?
-							UcdDeployCmd = "ucdDeploy.sh -a ${ucdApplication} -p ${ucdApplicationProcess} -e ${ucdIntTestEnvironment} -d ${ucdComponent}:${ucdVersionName} -k"
+							UcdDeployCmd = "ucdDeploy.sh -a ${ucdApplication} -p ${ucdApplicationProcess} -e ${ucdEnvironment} -d ${ucdComponent}:${ucdVersionName} -k"
 
 							tee("${ucdDeploymentLog}") {
 								UcdDeployrc = sh(script: "${UcdDeployCmd}", returnStatus: true)
-								// step(
-								//  	[$class: "UCDeployPublisher",
-								//  		deploy: [
-								//  		deployApp: ucdApplication,
-								//  		deployDesc: "Requested from Jenkins",
-								//  		deployEnv: ucdIntTestEnvironment,
-								//  		deployOnlyChanged: false,
-								//  		deployProc: ucdApplicationProcess,
-								//  		deployVersions: ucdComponent + ":${ucdVersionName}"],
-								//  	siteName: ucdSite])
 							}
 							
-							println("${PipeLineName}[INFO]: Gathering UCD Deployment Request URL.")
+							println("${PipelineName}[INFO]: Gathering UCD Deployment Request URL.")
 							
 							// Locate the UCD Deployment Request URL in the output log.
 							def ucdpattern = java.util.regex.Pattern.compile("Follow Process Request: (.*)")
@@ -857,14 +572,14 @@ pipeline {
 							if (ucdmatcher.find()) {
 								def ucdrequestURL = "${ucdmatcher.group(1)}"
 								ucdmatcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-								println("${PipeLineName}[INFO]: UCD Deployment Request: ${ucdrequestURL}")
+								println("${PipelineName}[INFO]: UCD Deployment Request: ${ucdrequestURL}")
 								createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdrequestURL\' target=\'_other\'>UCD Deployment Request</a>"
 							}
 						}
 					}
 
 					if (pipeverbose) {
-						dir ("${DBBWorkDir}/${BuildOutputDir}") {
+						dir ("${BuildOutputDir}") {
 							sh "pwd ; ls -alT"
 						}
 					}
@@ -873,7 +588,7 @@ pipeline {
 			post {
 				always {
 					// Pick up the Deployment Console Output (STDOUT).
-					dir ("${DBBWorkDir}/${BuildOutputDir}") {
+					dir ("${BuildOutputDir}") {
 						archiveArtifacts allowEmptyArchive: true,
 							artifacts: ucdDeploymentLogName,
 							onlyIfSuccessful: false
@@ -881,26 +596,22 @@ pipeline {
 				}
 			}
 		} // End: stage('Deployment')
-		stage ('Final Workspace Cleanup') {
+		stage ('Workspace Cleanup') {
 			when {
 				expression { return (autoCancelled == false) }
 			}
 			steps {
 				script {
 					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: Final Cleanup before deletes.")
+						println("${PipelineName}[DEBUG]: Final Cleanup before deletes.")
 
 						dir("${WORKSPACE}") {
 							sh "pwd ; ls -al"
 						}
 					}
 					
-					//dir("${WORKSPACE}/${zAppBuildProject}@tmp") { deleteDir() }
-					
-					//dir("${WORKSPACE}/${AppProject}@tmp") { deleteDir() }
-
 					if (pipeverbose) {
-						println("${PipeLineName}[DEBUG]: Final Cleanup after deletes.")
+						println("${PipelineName}[DEBUG]: Final Cleanup after deletes.")
 
 						dir("${WORKSPACE}") {
 							sh "pwd ; ls -al"
