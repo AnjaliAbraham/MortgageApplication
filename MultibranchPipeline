@@ -155,6 +155,7 @@ pipeline {
 
 	options {
 		checkoutToSubdirectory("${AppName}") // Added AppName for checkout dir of implizit checkout
+		disableConcurrentBuilds() 			 // throttle builds
 	}
 	environment {
 		GIT_TRACE       = 'false'               // Trace git for testing  true/false,1,2.
@@ -576,29 +577,27 @@ pipeline {
 						println("${PipelineName}[INFO]: Gathering UCD Component Version Name and URL.")
 
 						// Locate the UCD Component Version Name in the output log.
-						def ucdVersionNamePattern = java.util.regex.Pattern.compile(".*Computed UCD component version name: (.*)")
-						def ucdVersionMatcher = ucdVersionNamePattern.matcher(readFile("${ucdBuzToolLog}"))
-						if (ucdVersionMatcher.find()) {
-							ucdVersionName = "${ucdVersionMatcher.group(1)}"
-							ucdVersionMatcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
+						def ucdComponentVersionName = searchLogOutput(".*Computed UCD component version name: (.*)", readFile("${ucdBuzToolLog}"))
+						if (ucdComponentVersionName){
+							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdComponentVersionName}")
+							
+							// Locate the UCD Component Version URL in the output log.
+							def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
+							if (ucdVersionUrl){
+								println("${PipelineName}[INFO]: UCD Component Version URL: ${ucdVersionUrl}")
+								createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdComponentVersionName)</a>"
+							} else {
+								Msg = "Fetching the UCD Component Version URL failed. Please check ${ucdBuzToolLogName}"
+								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+							}
 						} else {
-							Msg = "Fetching the UCD Component Version Name failed. Please check ${ucdBuzToolLogName}."
+							Msg = "Fetching the UCD Component Version Name failed. Please check ${ucdBuzToolLogName}"
 							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 							currentBuild.result = "FAILURE" // Mark the job as failed.
 							ucdDoDeployment = false // Do not deploy if packaging failed.
 						}
-						
-						// Locate the UCD Component Version URL in the output log.
-						def buzpattern = java.util.regex.Pattern.compile("version.url -> (.*)")
-						def buzmatcher = buzpattern.matcher(readFile("${ucdBuzToolLog}"))
-						if (buzmatcher.find()) {
-							def buzrequestURL = "${buzmatcher.group(1)}"
-							buzmatcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-							println("${PipelineName}[INFO]: UCD Component Version URL: ${buzrequestURL}")
-							createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$buzrequestURL\' target=\'_other\'>UCD Component Version (name: $ucdVersionName)</a>"
-						}
+	
 						// End of if (Packagerc == 0)
 					} else {
 						Msg = "Packaging resulted in a return code=${Packagerc}. Refer to ${ucdBuzToolLogName}."
@@ -652,17 +651,18 @@ pipeline {
 							}
 							if (UcdDeployrc == 0) {
 
-							println("${PipelineName}[INFO]: Gathering UCD Deployment Request URL.")
-							
-								// Locate the UCD Deployment Request URL in the output log.
-								def ucdpattern = java.util.regex.Pattern.compile("Follow Process Request: (.*)")
-								def ucdmatcher = ucdpattern.matcher(readFile("${ucdDeploymentLog}"))
-								if (ucdmatcher.find()) {
-									def ucdrequestURL = "${ucdmatcher.group(1)}"
-									ucdmatcher = null // Prevent java.io.NotSerializableException: java.util.regex.Matcher Exception.
-									println("${PipelineName}[INFO]: UCD Deployment Request: ${ucdrequestURL}")
-									createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdrequestURL\' target=\'_other\'>UCD Deployment Request</a>"
-								}		
+								println("${PipelineName}[INFO]: Gathering UCD Deployment Request URL.")
+								
+								def ucdDeployRequestUrl = searchLogOutput("Follow Process Request: (.*)", readFile("${ucdDeploymentLog}"))
+								if (ucdDeployRequestUrl){
+									println("${PipelineName}[INFO]: UCD Deployment Request: ${ucdDeployRequestUrl}")
+									createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdDeployRequestUrl\' target=\'_other\'>UCD Deployment Request</a>"
+								} else {
+									Msg = "Could not retrieve UCD Deployment Request URL."
+									println("${PipelineName}[WARN]: ${Msg}")
+									createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+								}
+								
 							} else {
 								Msg = "UCD Deployment request resulted in a return code=${UcdDeployrc}. Refer to ${ucdDeploymentLogName}."
 								println("${PipelineName}[WARN]: ${Msg}")
@@ -726,3 +726,19 @@ pipeline {
 		} // End: stage ('Final Cleanup')
 	} // End: stages
 } // End: pipeline
+
+/**
+ * Methods that perform non-serializable actions
+ */
+
+@NonCPS
+def searchLogOutput(String regexPattern, String logFileContent){
+	pattern = java.util.regex.Pattern.compile(regexPattern)
+	def pMatcher = pattern.matcher(logFileContent)
+	if (pMatcher.find()) {
+		def result = "${pMatcher.group(1)}"
+		return result
+	} else {
+		return null
+	}
+}
