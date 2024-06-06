@@ -578,7 +578,7 @@ pipeline {
 
 						// Locate the UCD Component Version Name in the output log.
 						ucdVersionName = searchLogOutput(".*Computed UCD component version name: (.*)", readFile("${ucdBuzToolLog}")) // passed into subsequent stage
-						if (ucdComponentVersionName){
+						if (ucdVersionName){
 							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
 							
 							// Locate the UCD Component Version URL in the output log.
