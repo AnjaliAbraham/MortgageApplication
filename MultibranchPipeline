@@ -577,15 +577,15 @@ pipeline {
 						println("${PipelineName}[INFO]: Gathering UCD Component Version Name and URL.")
 
 						// Locate the UCD Component Version Name in the output log.
-						def ucdComponentVersionName = searchLogOutput(".*Computed UCD component version name: (.*)", readFile("${ucdBuzToolLog}"))
+						ucdVersionName = searchLogOutput(".*Computed UCD component version name: (.*)", readFile("${ucdBuzToolLog}")) // passed into subsequent stage
 						if (ucdComponentVersionName){
-							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdComponentVersionName}")
+							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
 							
 							// Locate the UCD Component Version URL in the output log.
 							def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
 							if (ucdVersionUrl){
 								println("${PipelineName}[INFO]: UCD Component Version URL: ${ucdVersionUrl}")
-								createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdComponentVersionName)</a>"
+								createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdVersionName)</a>"
 							} else {
 								Msg = "Fetching the UCD Component Version URL failed. Please check ${ucdBuzToolLogName}"
 								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
