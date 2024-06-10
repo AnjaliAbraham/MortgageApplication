@@ -439,10 +439,18 @@ pipeline {
 							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 						
-							currentBuild.result = "FAILURE" // Mark the job as failed.
-						
 							ucdDoPackaging  = false // Do not package if nothing was built.
 							ucdDoDeployment = false // Do not deploy is nothing was built.
+
+							if (Buildrc == 4) { // Mark Build unstable
+								unstable "DBB Build Warning. No source changes detected."
+							} else { // Mark Stage as Error
+								sonarQubeDoScan = false // Do not scan the repo.
+								catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+									sh "echo 'DBB Build Error. Please check log.' && exit ${Buildrc}"
+								}
+							}
+
 						}
 				}
 			}
@@ -480,7 +488,7 @@ pipeline {
 
 		stage('Packaging') {
 			when {
-				expression { return ((ucdDoPackaging == true) && (autoCancelled == false)) }
+				expression { return ((ucdDoPackaging == true) && (autoCancelled == false) && !(currentBuild.result == 'FAILURE')) }
 			}
 			steps {
 				script {
@@ -594,19 +602,23 @@ pipeline {
 							Msg = "Fetching the UCD Component Version Name failed. Please check ${ucdBuzToolLogName}"
 							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-							currentBuild.result = "FAILURE" // Mark the job as failed.
 							ucdDoDeployment = false // Do not deploy if packaging failed.
+							// Mark the job and stage as failed.
+							catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+									sh "echo 'Fetching the UCD Component Version Name failed. Please check log.' && exit 1"
+							}	
 						}
 	
 						// End of if (Packagerc == 0)
 					} else {
 						Msg = "Packaging resulted in a return code=${Packagerc}. Refer to ${ucdBuzToolLogName}."
 						println("${PipelineName}[WARN]: ${Msg}")
-						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-						
-						currentBuild.result = "FAILURE" // Mark the job as failed.
-						
+						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"						
 						ucdDoDeployment = false // Do not deploy if packaging failed.
+						// Mark the job and stage as failed.
+						catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+									sh "echo 'Packaging script returned rc=${Packagerc}. Please check log.' && exit ${Packagerc}"
+						}
 					}
 					
 					if (pipeverbose) {
@@ -667,7 +679,10 @@ pipeline {
 								Msg = "UCD Deployment request resulted in a return code=${UcdDeployrc}. Refer to ${ucdDeploymentLogName}."
 								println("${PipelineName}[WARN]: ${Msg}")
 								createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-								currentBuild.result = "FAILURE" // Mark the job as failed.
+								// Mark the job and stage as failed.
+								catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+									sh "echo 'UCD Deployment request resulted in a return code=${UcdDeployrc}. Please check log.' && exit ${UcdDeployrc}"
+								}
 							}
 						}
 					}
