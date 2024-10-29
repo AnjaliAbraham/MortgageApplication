@@ -17,3 +17,5 @@
 *.config zos-working-tree-encoding=ibm-1047 git-encoding=utf-8
 *.asm zos-working-tree-encoding=ibm-1047 git-encoding=utf-8
 *.jcl zos-working-tree-encoding=ibm-1047 git-encoding=utf-8
+*.yaml zos-working-tree-encoding=ibm-1047 git-encoding=utf-8
+*.yml zos-working-tree-encoding=ibm-1047 git-encoding=utf-8
