@@ -20,7 +20,7 @@ sources:
     usage: "undefined"
   - name: "epsnbrvl"
     type: "undefined"
-    usage: "UNKNOWN"
+    usage: "service submodule"
 - name: "copy"
   repositoryPath: "copybook"
   languageProcessor: "copy.groovy"
