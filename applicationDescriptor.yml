@@ -17,7 +17,7 @@ sources:
     usage: "undefined"
   - name: "epsmpmt"
     type: "UNKNOWN"
-    usage: "undefined"
+    usage: "internal submodule"
   - name: "epsnbrvl"
     type: "undefined"
     usage: "service submodule"
