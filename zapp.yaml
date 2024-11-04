@@ -1,12 +1,8 @@
 name: Generated ZAPP document
-description: >-
-  Note, that this default file will search all your local folders in all your
-  open VS Code workspaces and can be highly inefficient. Modify the "locations"
-  entries to be as specific as possible. Add a new entry of type "MVS" to
-  specify remote locations. See the user documentation for more details:
-  https://ibm.github.io/zopeneditor-about/Docs/setting_propertygroup.html
-author: IBM Z Open Editor
-
+description: Some text here
+author:
+  name: IBM CORPORATION
+  
 propertyGroups:
   - name: cobol-copybooks
     language: cobol
@@ -19,24 +15,17 @@ propertyGroups:
         type: mvs
         locations:
           - ADO.MORTGAGE.MAIN.BLD.BMS.COPY     
-          
+
 profiles:
-  - name: dbb-build
+  - name: zBuilder-userbuild
     type: dbb
     settings:
-      application: MortgageApplication
-      command: $DBB_HOME/bin/groovyz
-      buildScriptPath: /var/dbb/dbb-zappbuild_300/build.groovy
-      buildScriptArgs:
-        - --userBuild
-        - --workspace ${zopeneditor.userbuild.userSettings.dbbWorkspace}
-        - --application ${application}
-        - --hlq ${zopeneditor.userbuild.userSettings.dbbHlq}
-        - --outDir ${zopeneditor.userbuild.userSettings.dbbLogDir}
-        - --propFiles /var/dbb/dbb-zappbuild-config/build.properties,/var/dbb/dbb-zappbuild-config/datasets.properties
-        - --verbose
+      command: "$DBB_HOME/bin/dbb build"
+      lifecycle: user
+      lifecycleArgs:
+        - "--hlq ${dbbHlq}"
       additionalDependencies:
-        - application-conf
+        - "dbb-app.yaml"
       logFilePatterns:
-        - ${buildFile.basename}.*
-        - BuildReport.*
+        - "${buildFile.basename}-*.log"
+        - "BuildReport.*"
