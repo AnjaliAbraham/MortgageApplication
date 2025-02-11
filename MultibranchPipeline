@@ -846,7 +846,7 @@ pipeline {
 				}
 			}
 		} // End: stage('Deployment') */
-		stage ('Workspace Cleanup') {
+/*		stage ('Workspace Cleanup') {
 			when {
 				expression { return (autoCancelled == false) }
 			}
@@ -879,7 +879,7 @@ pipeline {
 				}
 			}
 
-		} // End: stage ('Final Cleanup')
+		} // End: stage ('Final Cleanup') */
 	} // End: stages
 
 } // End: pipeline
