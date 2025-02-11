@@ -707,9 +707,9 @@ pipeline {
 					println("${PipelineName}[INFO]: Packaging Starting.")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
-					//Packagerc = 0
+					Packagerc = 0
 
-					PackageCmd = """
+					/*PackageCmd = """
 							set +x
 							# Compute the next release name for release pipelines
 							if [ "${PipelineType}" = "release" ]; then
@@ -747,15 +747,15 @@ pipeline {
 											echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
 										fi
 										# Compute the name of the next release based on the releaseType
-										if [ "${releaseType}" = "patch" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
-										fi
-										if [ "${releaseType}" = "minor" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
-										fi
-										if [ "${releaseType}" = "major" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
-										fi
+										if [ "${releaseType}" = "patch" ]; then */
+					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
+					//					fi
+					//					if [ "${releaseType}" = "minor" ]; then
+					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
+					//					fi
+					//					if [ "${releaseType}" = "major" ]; then
+					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
+					/*					fi
 
 										export newVersionTag=\$(echo "rel-\${newVersion}")
 										echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
@@ -767,8 +767,9 @@ pipeline {
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
 							\${CMD}
-					"""
+					""" */
 
+					PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageName}"
 					Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
 
 					if (Packagerc == 0) {
