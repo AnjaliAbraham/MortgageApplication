@@ -83,13 +83,14 @@ def sonarQubeDoScan           = true
 //     ucdBuzToolLog          - Location of the Packaging Log. Path and name will be set later on based on
 //                              the DBB Workspace and Build Number.
 //     ucdDoDeployment        - Deployment Switch. Controls whether the deployment step should be executed.
-def ucdDoPackaging            = true                     // If true, perform Package Step.
-def ucdApplication            = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
-def ucdComponent              = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
-def ucdVersionName            = "${AppName}"             // This is an override to the DAT environment. This should ideally match the AppName property
-def ucdBuzToolLogName         = "buztool.log"            // Buztool Log Name.
-def ucdBuzToolLog             = ""                       // Buztool Path and Log Name.
-def baseLineReferenceFile     = ""
+// *******************************************************************************************************
+// def ucdDoPackaging            = true                     // If true, perform Package Step.
+// def ucdApplication            = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
+// def ucdComponent              = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
+// def ucdVersionName            = "${AppName}"             // This is an override to the DAT environment. This should ideally match the AppName property
+// def ucdBuzToolLogName         = "buztool.log"            // Buztool Log Name.
+// def ucdBuzToolLog             = ""                       // Buztool Path and Log Name.
+// def baseLineReferenceFile     = ""
 
 // UrbanCode Deploy Request Deployment
 //
@@ -100,11 +101,12 @@ def baseLineReferenceFile     = ""
 //     ucdDeploymentLogName   - File Name of the UCD Deployment Log.
 //     ucdDeploymentLog       - Location of the UCD Deployment Log. Path and name will be set later on based on
 //                              the Jenkins build Workspace name.
-def ucdDoDeployment           = false                 // If true, perform Deployment Step.
-def ucdApplicationProcess     = "appDeployment"
-def ucdEnvironment            = "Integration-Test"    
-def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
-def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
+// *******************************************************************************************************
+// def ucdDoDeployment           = false                 // If true, perform Deployment Step.
+// def ucdApplicationProcess     = "appDeployment"
+// def ucdEnvironment            = "Integration-Test"    
+// def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
+// def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
 
 // Jenkins
 //
@@ -120,8 +122,27 @@ def BuildNumber               = ""
 //
 //   Variables that pertain to Repository Branches.
 //
-//     BranchOkay               - Process controls for Branches that have been defined.
+//     BranchOkay             - Process controls for Branches that have been defined.
 def BranchOkay                = false
+
+// Wazi Deploy
+//
+// Vairables that pertain to the deployment stage
+//
+//		WdDoPackaging         - If true, perform the Packaging.
+// 		WdDoDeployment        - If true, perform the Deployment through Wazi Deploy.
+//
+def WdDoPackaging			   = true
+def WdDoDeployment			   = false
+def WdConfigDir				   = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
+def WdEnvFileIntegration  	   = "${wdConfigDir}/Integration.yml"
+def WdEnvFileAcceptance		   = "${wdConfigDir}/Acceptance.yml"
+def WdEnvFileProduction		   = "${wdConfigDir}/Production.yml"
+//
+// Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
+//
+//def wdEvidencesRoot			   = "/var/work/wazi_deploy_evidences_github/"
+//def wdEvidencesIndex		   = "/var/work/wazi_deploy_evidences_github_index/"
 
 // Internal Constants and Variables
 def BuildCmd                  = ""         // DBB Build Command.
@@ -133,9 +154,14 @@ def BuildHasFiles             = true       // DBB buildFile.txt indicates change
 
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
+def PackageName				  = "" 		   // Package Name when deploy through Wazi Deploy
 
-def UcdDeployCmd              = ""         // UCD Deploy Command.
-def UcdDeployrc               = 0          // UCD Deploy Command Return Code.
+//def UcdDeployCmd              = ""       // UCD Deploy Command.
+//def UcdDeployrc               = 0        // UCD Deploy Command Return Code.
+
+def WdDeployCmd				  = ""		   // Wazi Deploy Deploy Command.
+def WDDeployrc				  = 0		   // Wazi Deploy Return Code.
+def DeployOutputDir			  = ""         // Wazi Deploy Output Directory. 
 
 def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
@@ -240,11 +266,16 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						ucdDoPackaging  = true  // Perform the Packaging.
-						ucdDoDeployment = true  // Perform the Deployment.
+						// ucdDoPackaging  = true  // Perform the Packaging through UCD.
+						//ucdDoDeployment = true  // Perform the Deployment through UCD.
 
-						ucdVersionName = "${ucdVersionName}-Main-${PipelineTypeUpper}" // Package Version Name Prefix.
+						//ucdVersionName = "${ucdVersionName}-Main-${PipelineTypeUpper}" // Package Version Name Prefix.
 
+						WdDoPackaging   = true  // Perform the Packaging.
+						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
+						
+						PackageName		= "${AppName}.build-${BuildNumber}"
+						
 						BranchOkay = true
 					}
 
@@ -253,10 +284,15 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						ucdDoPackaging  = true  // Perform the Packaging. 
-						ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
+						//ucdDoPackaging  = true  // Perform the Packaging. 
+						//ucdDoDeployment = false // Do Not Perform the Deployment through UCD. Up to the developer to install it.
 
-						ucdVersionName = "${ucdVersionName}-${AppBranch}".replaceAll("/",".") // Prelimenary Package Version Name Prefix.
+						//ucdVersionName = "${ucdVersionName}-${AppBranch}".replaceAll("/",".") // Prelimenary Package Version Name Prefix.
+
+						WdDoPackaging   = true  // Perform the Packaging.
+						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
+
+						PackageName		= "${AppName}.build-${BuildNumber}"
 
 						BranchOkay = true
 					}
@@ -266,10 +302,15 @@ pipeline {
 						
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						ucdDoPackaging  = true  // Perform the Packaging. 
-						ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
+						//ucdDoPackaging  = true  // Perform the Packaging. 
+						//ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
 
-						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
+						//ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
+
+						WdDoPackaging   = true  // Perform the Packaging.
+						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
+
+						PackageName		= "${AppName}.build-${BuildNumber}"
 
 						BranchOkay = true
 					}
@@ -279,8 +320,10 @@ pipeline {
 						dbbDoBuild          = true
 						// Skip any subsequent steps
 						sonarQubeDoScan     = false
-						ucdDoPackaging      = false
-						ucdDoDeployment     = false
+						//ucdDoPackaging    = false
+						//ucdDoDeployment   = false
+						WdDoPackaging       = false
+						WdDoDeployment  	= false
 					}
 					
 					// If Branch Proceesing has not been defined, gracefully terminate the Pipeline.
@@ -288,8 +331,10 @@ pipeline {
 						autoCancelled       = true
 						dbbDoBuild          = false
 						sonarQubeDoScan     = false
-						ucdDoPackaging      = false
-						ucdDoDeployment     = false
+						//ucdDoPackaging    = false
+						//ucdDoDeployment   = false
+						WdDoPackaging       = false
+						WdDoDeployment  	= false
 					}
 
 					println("${PipelineName}[INFO]: AppBranch = ${AppBranch} .")
@@ -333,19 +378,28 @@ pipeline {
 					println("*   Anaylsis/SonarQube")
 					println("*     sonarQubeConnection     : ${sonarQubeConnection}")
 					println("*     sonarQubeDoScan         : ${sonarQubeDoScan}")
+					//println("*")										
+					//println("*   Packaging/UCD")
+					//println("*     ucdDoPackaging          : ${ucdDoPackaging}")
+					//println("*     ucdApplication          : ${ucdApplication}")
+					//println("*     ucdComponent            : ${ucdComponent}")
+					//println("*     ucdVersionName          : ${ucdVersionName}")
+					//println("*     ucdBuzToolLogName       : ${ucdBuzToolLogName}")
+					//println("*")
+					//println("*   Deployment/UCD")
+					//println("*     ucdDoDeployment         : ${ucdDoDeployment}")
+					//println("*     ucdApplicationProcess   : ${ucdApplicationProcess}")
+					//println("*     ucdEnvironemnt          : ${ucdEnvironment}")
+					//println("*     ucdDeploymentLogName    : ${ucdDeploymentLogName}")
 					println("*")										
-					println("*   Packaging/UCD")
-					println("*     ucdDoPackaging          : ${ucdDoPackaging}")
-					println("*     ucdApplication          : ${ucdApplication}")
-					println("*     ucdComponent            : ${ucdComponent}")
-					println("*     ucdVersionName          : ${ucdVersionName}")
-					println("*     ucdBuzToolLogName       : ${ucdBuzToolLogName}")
+					println("*   Packaging")
+					println("*     WdDoPackaging           : ${WdDoPackaging}")
+					println("*     PackageName             : ${PackageName}")
 					println("*")
-					println("*   Deployment/UCD")
-					println("*     ucdDoDeployment         : ${ucdDoDeployment}")
-					println("*     ucdApplicationProcess   : ${ucdApplicationProcess}")
-					println("*     ucdEnvironemnt          : ${ucdEnvironment}")
-					println("*     ucdDeploymentLogName    : ${ucdDeploymentLogName}")
+					println("*   Deployment/Wazi Deploy")
+					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
+					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
+					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -430,8 +484,10 @@ pipeline {
 								Msg     = "Build resulted in no updated files."
 								println("${PipelineName}[WARN]: ${Msg}")
 								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-								ucdDoPackaging  = false // Do not package if nothing was built.
-								ucdDoDeployment = false // Do not deploy is nothing was built.
+								//ucdDoPackaging  = false // Do not package if nothing was built.
+								//ucdDoDeployment = false // Do not deploy is nothing was built.
+								WdDoPackaging  = false // Do not package if nothing was built.
+								WdDoDeployment = false // Do not deploy is nothing was built.
 							}
 						} else {
 							Msg = "Build resulted in a return code=${Buildrc}. Refer to Jenkins Console Output Log."
@@ -440,6 +496,8 @@ pipeline {
 						
 							ucdDoPackaging  = false // Do not package if nothing was built.
 							ucdDoDeployment = false // Do not deploy is nothing was built.
+							WdDoPackaging  = false // Do not package if nothing was built.
+							WdDoDeployment = false // Do not deploy is nothing was built.
 
 							if (Buildrc == 4) { // Mark Build unstable
 								unstable "DBB Build Warning. No source changes detected."
@@ -485,7 +543,7 @@ pipeline {
 			}
   		} // End: stage('SonarQube Analysis')
 
-		stage('Packaging') {
+/*		stage('Packaging') {
 			when {
 				expression { return ((ucdDoPackaging == true) && (autoCancelled == false)) }
 			}
@@ -538,17 +596,17 @@ pipeline {
 									echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
 								fi
 								# Compute the name of the next release based on the releaseType
-								if [ "${releaseType}" = "patch" ]; then
-									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
-								fi
-								if [ "${releaseType}" = "minor" ]; then
-									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
-								fi
-								if [ "${releaseType}" = "major" ]; then
-									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
-								fi
-
-								export newVersionTag=\$(echo "rel-\${newVersion}")
+								if [ "${releaseType}" = "patch" ]; then */
+//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
+//								fi
+//								if [ "${releaseType}" = "minor" ]; then
+//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
+//								fi
+//								if [ "${releaseType}" = "major" ]; then
+//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
+//								fi
+//
+/*								export newVersionTag=\$(echo "rel-\${newVersion}")
 								echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
 							fi
 						fi
@@ -638,9 +696,92 @@ pipeline {
 					}
 				}
 			}
-		} // End: stage('Packaging')
+		} // End: stage('Packaging') */
 
-		stage('Deploy to INT') {
+		stage('Packaging') {
+			when {
+					expression { return ((WdDoPackaging == true) && (autoCancelled == false)) }
+			}
+		steps {
+				script {
+					println("${PipelineName}[INFO]: Packaging Starting.")
+					MsgHdr = "<strong>Packaging Step:</strong>"
+
+					//Packagerc = 0
+
+					PackageCmd = """
+							set +x
+							# Compute the next release name for release pipelines
+							if [ "${PipelineType}" = "release" ]; then
+
+									echo ${PipelineName}[INFO] Compute the Git tag for the next release.
+									echo ${PipelineName}[INFO] Retrieve baseline reference information from "${baselineReferenceFile}".
+									# Retrieve the baseline reference from the baselineReferenceFile       
+									if [ ! -f "${baselineReferenceFile}" ]; then
+										echo ${PipelineName}[ERROR] Applications baseline reference configuration file ${baselineReferenceFile} was not found.
+										exit 1
+									else
+										# Extract the current branch 
+										export mainBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$1 }'`
+										export secondBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$2 }'`
+										export thirdBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$3 }'`
+
+										echo ${PipelineName}[INFO] Branch: $AppBranch
+										# debug echo ${PipelineName}[INFO] Release segment: \${mainBranchSegment}, \${secondBranchSegment}, \${thirdBranchSegment}
+										echo ${PipelineName}[INFO] Selected Release Type: $releaseType
+
+										# Find base line version of the current branch from the baseLineReferenceFile
+										case \${mainBranchSegment} in
+											"main")
+												export baselineRef=`cat "${baselineReferenceFile}" | grep "^\${mainBranchSegment}" | awk -F "=" '{ print \$2 }'`
+										;;
+											"release")
+												export baselineRef=`cat "${baselineReferenceFile}" | grep "^release/\${secondBranchSegment}" | awk -F "=" '{ print \$2 }'`
+										;;
+										esac
+										
+										if [ -z \${baselineRef} ]; then
+											echo ${PipelineName}[ERROR] No baseline ref was found for branch name ${AppBranch} in ${baselineReferenceFile}.
+											exit 1
+										else
+											echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
+										fi
+										# Compute the name of the next release based on the releaseType
+										if [ "${releaseType}" = "patch" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
+										fi
+										if [ "${releaseType}" = "minor" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
+										fi
+										if [ "${releaseType}" = "major" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
+										fi
+
+										export newVersionTag=\$(echo "rel-\${newVersion}")
+										echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
+									fi
+							fi
+
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageName}"
+							
+							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
+							echo ""
+							\${CMD}
+					"""
+
+					Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
+
+					if (Packagerc == 0) {
+						println("${PipelineName}[INFO]: Packaging job passed")
+					}
+					else {
+						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
+					}			
+				}
+		}
+		}
+
+/*		stage('Deploy to INT') {
 			when {
 				expression { return ((ucdDoDeployment == true) && (autoCancelled == false)) }
 			}
@@ -703,7 +844,7 @@ pipeline {
 					}
 				}
 			}
-		} // End: stage('Deployment')
+		} // End: stage('Deployment') */
 		stage ('Workspace Cleanup') {
 			when {
 				expression { return (autoCancelled == false) }
@@ -739,6 +880,7 @@ pipeline {
 
 		} // End: stage ('Final Cleanup')
 	} // End: stages
+
 } // End: pipeline
 
 /**
