@@ -771,7 +771,7 @@ pipeline {
 
 							echo "${PipelineName}[INFO] Computed package version: \${PackageVersion}"
 
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageVersion}"
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVersion}"
 							
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
