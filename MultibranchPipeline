@@ -154,7 +154,8 @@ def BuildHasFiles             = true       // DBB buildFile.txt indicates change
 
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
-def PackageName				  = "" 		   // Package Name when deploy through Wazi Deploy
+//def PackageName			  = "" 		   // Package Name when deploy through Wazi Deploy.
+def PackageVersion			  = ""		   // Package Version when deploy through Wazi Deploy.
 
 //def UcdDeployCmd              = ""       // UCD Deploy Command.
 //def UcdDeployrc               = 0        // UCD Deploy Command Return Code.
@@ -274,7 +275,7 @@ pipeline {
 						WdDoPackaging   = true  // Perform the Packaging.
 						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
 						
-						PackageName		= "${AppName}.build-${BuildNumber}"
+						//PackageName		= "${AppName}.build-${BuildNumber}"
 						
 						BranchOkay = true
 					}
@@ -292,7 +293,7 @@ pipeline {
 						WdDoPackaging   = true  // Perform the Packaging.
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
-						PackageName		= "${AppName}.build-${BuildNumber}"
+						//PackageName		= "${AppName}.build-${BuildNumber}"
 
 						BranchOkay = true
 					}
@@ -310,7 +311,7 @@ pipeline {
 						WdDoPackaging   = true  // Perform the Packaging.
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
-						PackageName		= "${AppName}.build-${BuildNumber}"
+						//PackageName		= "${AppName}.build-${BuildNumber}"
 
 						BranchOkay = true
 					}
@@ -394,7 +395,7 @@ pipeline {
 					println("*")										
 					println("*   Packaging")
 					println("*     WdDoPackaging           : ${WdDoPackaging}")
-					println("*     PackageName             : ${PackageName}")
+					//println("*     PackageName             : ${PackageName}")
 					println("*")
 					println("*   Deployment/Wazi Deploy")
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
@@ -707,9 +708,9 @@ pipeline {
 					println("${PipelineName}[INFO]: Packaging Starting.")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
-					Packagerc = 0
-
-					/*PackageCmd = """
+					//Packagerc = 0
+					
+					PackageCmd = """
 							set +x
 							# Compute the next release name for release pipelines
 							if [ "${PipelineType}" = "release" ]; then
@@ -747,29 +748,39 @@ pipeline {
 											echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
 										fi
 										# Compute the name of the next release based on the releaseType
-										if [ "${releaseType}" = "patch" ]; then */
-					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
-					//					fi
-					//					if [ "${releaseType}" = "minor" ]; then
-					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
-					//					fi
-					//					if [ "${releaseType}" = "major" ]; then
-					//						export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
-					/*					fi
+										if [ "${releaseType}" = "patch" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
+										fi
+										if [ "${releaseType}" = "minor" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
+										fi
+										if [ "${releaseType}" = "major" ]; then
+											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
+										fi
 
 										export newVersionTag=\$(echo "rel-\${newVersion}")
 										echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
 									fi
 							fi
 
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageName}"
+							if [ -z \${newVersionTag} ]; then
+									PackageVersion="${AppName}.build-${BuildNumber}"
+							else
+									PackageVersion="\${newVersionTag}.build-${BuildNumber}"
+							fi
+
+							echo "${PipelineName}[INFO] Computed package version: \${PackageVersion}"
+
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageVersion}"
 							
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
 							\${CMD}
-					""" */
+					"""
 
-					PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v ${PackageName}"
+					// PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -u -v ${PackageName}"
+					//Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
+
 					Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
 
 					if (Packagerc == 0) {
