@@ -766,7 +766,7 @@ pipeline {
 							fi
 
 							if [ -z \${newVersionTag} ]; then
-									PackageVersion="${AppName}.build-${BuildNumber}"
+									PackageVersion="build-${BuildNumber}"
 							else
 									PackageVersion="\${newVersionTag}.build-${BuildNumber}"
 							fi
