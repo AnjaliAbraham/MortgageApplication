@@ -730,7 +730,7 @@ pipeline {
 										export thirdBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$3 }'`
 
 										echo ${PipelineName}[INFO] Branch: $AppBranch
-										# debug echo ${PipelineName}[INFO] Release segment: \${mainBranchSegment}, \${secondBranchSegment}, \${thirdBranchSegment}
+										echo ${PipelineName}[INFO] Release segment: \${mainBranchSegment}, \${secondBranchSegment}, \${thirdBranchSegment}
 										echo ${PipelineName}[INFO] Selected Release Type: $releaseType
 
 										# Find base line version of the current branch from the baseLineReferenceFile
