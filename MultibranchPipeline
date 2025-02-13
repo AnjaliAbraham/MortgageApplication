@@ -135,9 +135,9 @@ def BranchOkay                = false
 def WdDoPackaging			   = true
 def WdDoDeployment			   = false
 def WdConfigDir				   = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
-def WdEnvFileIntegration  	   = "${WdConfigDir}/Integration.yml"
-def WdEnvFileAcceptance		   = "${WdConfigDir}/Acceptance.yml"
-def WdEnvFileProduction		   = "${WdConfigDir}/Production.yml"
+def WdEnvFileIntegration  	   = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
+def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
+def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
 //
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
 //
@@ -157,9 +157,11 @@ def Packagerc                 = 0          // Packaging Command Return Code.
 //def PackageName			  = "" 		   // Package Name when deploy through Wazi Deploy.
 def PackageVersion			  = ""		   // Package Version when deploy through Wazi Deploy.
 
-//def UcdDeployCmd              = ""       // UCD Deploy Command.
-//def UcdDeployrc               = 0        // UCD Deploy Command Return Code.
+//def UcdDeployCmd            = ""         // UCD Deploy Command.
+//def UcdDeployrc             = 0          // UCD Deploy Command Return Code.
 
+def WdGenDeployPlanCmd		  = ""		   // Generate Deployment Plan Command.
+def WdGenDeployPlanrc		  = 0		   // Generate Deployment Plan Return Code.
 def WdDeployCmd				  = ""		   // Wazi Deploy Deploy Command.
 def WDDeployrc				  = 0		   // Wazi Deploy Return Code.
 def DeployOutputDir			  = ""         // Wazi Deploy Output Directory. 
@@ -791,7 +793,18 @@ pipeline {
 					}			
 				}
 		}
+		post {
+				always {
+					// Pick up files created by the packaging.
+					 dir ("${BuildOutputDir}") {
+					 	archiveArtifacts allowEmptyArchive: true,
+					 		artifacts: '*.log,*.json,*.html,*.txt',
+					 		excludes: '*clist',
+					 		onlyIfSuccessful: false
+					 }
+				}
 		}
+	}
 
 /*		stage('Deploy to INT') {
 			when {
@@ -857,6 +870,72 @@ pipeline {
 				}
 			}
 		} // End: stage('Deployment') */
+		stage ('Generate Deployment Plan') {
+			when {
+				expression { return ((WdDoDeployment == true) && (autoCancelled == false)) }
+			}
+			steps {
+				script {
+					
+					WdGenDeployPlanrc = 0
+
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
+					WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
+
+					if (WdGenDeployPlanrc == 0) {
+						println("${PipelineName}[INFO]: Generate deployment plan job passed")
+					}
+					else {
+						println("${PipelineName}[ERROR]: Generate deployment plan job failed. Exit code: ${Packagerc}")
+						WdDoDeployment = false
+					}			
+				}
+			}
+			post {
+				always {
+					// Pick up files created by the packaging.
+					 dir ("${BuildOutputDir}") {
+					 	archiveArtifacts allowEmptyArchive: true,
+					 		artifacts: '*.log,*.json,*.html,*.txt,*.yml,*.yaml',
+					 		excludes: '*clist',
+					 		onlyIfSuccessful: false
+					 }
+				}
+			}
+		} // End: stage('Generate Deployment Plan')
+		stage ('Deployment-INT') {
+			when {
+				expression { return ((WdDoDeployment == true) && (autoCancelled == false)) }
+			}
+			steps {
+				script {
+					
+					WdDeployCmd = 0
+
+					WdDeployCmd = "wazideploy-deploy.sh -w ${WORKSPACE} -e ${WdEnvFileIntegration} -i ${AppName}.tar -l deploy/evidences/evidence.yaml"
+
+					WdDeployrc = sh(script: "${WdDeployCmd}" , returnStatus: true)
+
+					if (WdDeployrc == 0) {
+						println("${PipelineName}[INFO]: Deploy to integration job passed")
+					}
+					else {
+						println("${PipelineName}[ERROR]: Deploy to integration job failed. Exit code: ${Packagerc}")
+					}			
+				}
+			}
+			post {
+				always {
+					// Pick up files created by the deployment.
+					 dir ("${BuildOutputDir}") {
+					 	archiveArtifacts allowEmptyArchive: true,
+					 		artifacts: '*.log,*.json,*.html,*.txt,*.yml,*.yaml',
+					 		excludes: '*clist',
+					 		onlyIfSuccessful: false
+					 }
+				}
+			}
+		} // End: stage('Deployment-INT')
 /*		stage ('Workspace Cleanup') {
 			when {
 				expression { return (autoCancelled == false) }
