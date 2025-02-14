@@ -881,6 +881,7 @@ pipeline {
 					
 					WdGenDeployPlanrc = 0
 
+                    println("${PipelineName}[INFO]: Artifactory URL: ${ArtifactoryURL}/${AppBranch}/${PipelineType}/\${PackageVersion}/${AppName}.tar")
 					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${ArtifactoryURL}/${AppBranch}/${PipelineType}/\${PackageVersion}/${AppName}.tar"
 					WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
