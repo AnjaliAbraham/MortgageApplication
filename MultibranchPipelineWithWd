@@ -162,6 +162,7 @@ def PackageVersion			  = ""		   // Package Version when deploy through Wazi Depl
 
 def WdGenDeployPlanCmd		  = ""		   // Generate Deployment Plan Command.
 def WdGenDeployPlanrc		  = 0		   // Generate Deployment Plan Return Code.
+def ArtifactoryURL            = "http://10.3.20.231:8081/artifactory/MortgageApplication-repo-local"
 def WdDeployCmd				  = ""		   // Wazi Deploy Deploy Command.
 def WDDeployrc				  = 0		   // Wazi Deploy Return Code.
 def DeployOutputDir			  = ""         // Wazi Deploy Output Directory. 
@@ -403,6 +404,7 @@ pipeline {
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
+                    println("*     ArtifactoryURL          : ${ArtifactoryURL}")
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -879,7 +881,8 @@ pipeline {
 					
 					WdGenDeployPlanrc = 0
 
-					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
+                    println("${PipelineName}[INFO]: Artifactory URL: ${ArtifactoryURL}/${AppBranch}/${PipelineType}/\${PackageVersion}/${AppName}.tar")
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${ArtifactoryURL}/${AppBranch}/${PipelineType}/\${PackageVersion}/${AppName}.tar"
 					WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
 					if (WdGenDeployPlanrc == 0) {
