@@ -404,7 +404,7 @@ pipeline {
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
-                    printly("*     ArtifactoryURL          : ${ArtifactoryURL}")
+                    println("*     ArtifactoryURL          : ${ArtifactoryURL}")
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
