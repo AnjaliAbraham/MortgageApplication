@@ -809,8 +809,8 @@ pipeline {
                         //pattern = java.util.regex.Pattern.compile("version: \".*\"")
 	                    //def pMatcher = pattern.matcher(WdManifestContent)
 
-                        Packageversion=searchLogOutput("version: \".*\"", WdManifestContent)
-                        Packageversion=Packageversion.substring(10,Packageverison.length()-1)
+                        def version=searchLogOutput("version: \".*\"", WdManifestContent)
+                        Packageversion = version.substring(10,verison.length()-1)
                         println(Packageversion)
 
                         // Locate the Version Name in the WD Manifest file.
@@ -831,7 +831,7 @@ pipeline {
 						//} else {
                         //}
 
-						println("${PipelineName}[INFO]: Packaging job passed. Version:")
+						println("${PipelineName}[INFO]: Packaging job passed. Version: ${Packageversion}")
 					}
 					else {
 						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
