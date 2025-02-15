@@ -796,21 +796,12 @@ pipeline {
 
 					if (Packagerc == 0) {
 
-                        // Create a copy with the correct encoding so it will be viewable in the Jenkins Job Log.
-						//dir ("${PackageOutputDir}") {
-						//	sh "iconv -f ${DefaultEncoding} -t UTF-8 < wazideploy_manifest.yml > shiplist-utf-8.xml"
-						//	sh "chtag -c UTF-8 shiplist-utf-8.xml"
-						//}
-
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
                         def WdManifestContent = readFile("${WdManifest}")
-                        println("**** File Content******: ${WdManifestContent}}")
+                        //println("**** File Content******: ${WdManifestContent}}")
 
-                        //pattern = java.util.regex.Pattern.compile("version: \".*\"")
-	                    //def pMatcher = pattern.matcher(WdManifestContent)
-
-                        def version=searchLogOutput("version: \".*\"", WdManifestContent)
-                        Packageversion = version.substring(10,version.length()-1)
+                        def version = searchLogOutput("version: \".*\"", WdManifestContent)
+                        Packageversion = version.substring(version.indexof('"'),version.length()-1)
                         println(Packageversion)
 
                         // Locate the Version Name in the WD Manifest file.
