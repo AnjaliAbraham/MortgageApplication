@@ -801,6 +801,7 @@ pipeline {
 						//}
 
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
+                        println("readFile("${WdManifest}")")
 
                         // Locate the Version Name in the WD Manifest file.
 						PackageVersion = searchLogOutput("version: \".*\"", readFile("${WdManifest}")) // passed into subsequent stage
