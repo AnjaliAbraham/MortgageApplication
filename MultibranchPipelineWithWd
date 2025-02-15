@@ -810,7 +810,7 @@ pipeline {
 	                    //def pMatcher = pattern.matcher(WdManifestContent)
 
                         def version=searchLogOutput("version: \".*\"", WdManifestContent)
-                        Packageversion = version.substring(10,verison.length()-1)
+                        Packageversion = version.substring(10,version.length()-1)
                         println(Packageversion)
 
                         // Locate the Version Name in the WD Manifest file.
