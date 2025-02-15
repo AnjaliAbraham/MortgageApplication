@@ -155,7 +155,9 @@ def BuildHasFiles             = true       // DBB buildFile.txt indicates change
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
 //def PackageName			  = "" 		   // Package Name when deploy through Wazi Deploy.
+def PackageOutputDir          = ""         // Temporary Directory for Packaging
 def PackageVersion			  = ""		   // Package Version when deploy through Wazi Deploy.
+def WdManifest                = ""         // Wazi Deploy Manifest File
 
 //def UcdDeployCmd            = ""         // UCD Deploy Command.
 //def UcdDeployrc             = 0          // UCD Deploy Command Return Code.
@@ -499,8 +501,8 @@ pipeline {
 							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 						
-							ucdDoPackaging  = false // Do not package if nothing was built.
-							ucdDoDeployment = false // Do not deploy is nothing was built.
+							//ucdDoPackaging  = false // Do not package if nothing was built.
+							//ucdDoDeployment = false // Do not deploy is nothing was built.
 							WdDoPackaging  = false // Do not package if nothing was built.
 							WdDoDeployment = false // Do not deploy is nothing was built.
 
@@ -712,6 +714,9 @@ pipeline {
 					println("${PipelineName}[INFO]: Packaging Starting.")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
+                    PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
+                    WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
+
 					//Packagerc = 0
 					
 					PackageCmd = """
@@ -768,14 +773,14 @@ pipeline {
 							fi
 
 							if [ -z \${newVersionTag} ]; then
-									${PackageVersion}="build-${BuildNumber}"
+									PackageVer="build-${BuildNumber}"
 							else
-									${PackageVersion}="\${newVersionTag}.build-${BuildNumber}"
+									PackageVer="\${newVersionTag}.build-${BuildNumber}"
 							fi
 
-							echo "${PipelineName}[INFO] Computed package version: ${PackageVersion}"
+							echo "${PipelineName}[INFO] Computed package version: \${PackageVer}"
 
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVersion}"
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
 							
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
@@ -788,6 +793,32 @@ pipeline {
 					Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
 
 					if (Packagerc == 0) {
+
+                        // Create a copy with the correct encoding so it will be viewable in the Jenkins Job Log.
+						dir ("${BuildOutputDir}") {
+							sh "iconv -f ${DefaultEncoding} -t UTF-8 < shiplist.xml > shiplist-utf-8.xml"
+							sh "chtag -c UTF-8 shiplist-utf-8.xml"
+						}
+
+                        println("${PipelineName}[INFO]: Gathering Version Name.")
+
+                        // Locate the Version Name in the WD Manifest file.
+						PackageVersion = searchLogOutput("version: \".*\"", readFile("${WdManifest}")) // passed into subsequent stage
+						if (PackageVersion){
+							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
+							
+							// Locate the UCD Component Version URL in the output log.
+							//def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
+							//if (ucdVersionUrl){
+							//	println("${PipelineName}[INFO]: UCD Component Version URL: ${ucdVersionUrl}")
+							//	createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdVersionName)</a>"
+							//} else {
+							//	Msg = "Fetching the UCD Component Version URL failed. Please check ${ucdBuzToolLogName}"
+							//	createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+							//}
+						//} else {
+                        }
+
 						println("${PipelineName}[INFO]: Packaging job passed. Version: ${PackageVersion}")
 					}
 					else {
