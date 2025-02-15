@@ -1025,7 +1025,7 @@ pipeline {
 
 @NonCPS
 def searchLogOutput(String regexPattern, String logFileContent){
-    println("******* Start searchLogOutput *******")
+    println("******* Start searchLogOutput *******: ${regexPattern} and ${logFileContent}")
 	pattern = java.util.regex.Pattern.compile(regexPattern)
 	def pMatcher = pattern.matcher(logFileContent)
 	if (pMatcher.find()) {
