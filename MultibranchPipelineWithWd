@@ -795,10 +795,10 @@ pipeline {
 					if (Packagerc == 0) {
 
                         // Create a copy with the correct encoding so it will be viewable in the Jenkins Job Log.
-						dir ("${BuildOutputDir}") {
-							sh "iconv -f ${DefaultEncoding} -t UTF-8 < shiplist.xml > shiplist-utf-8.xml"
-							sh "chtag -c UTF-8 shiplist-utf-8.xml"
-						}
+						//dir ("${PackageOutputDir}") {
+						//	sh "iconv -f ${DefaultEncoding} -t UTF-8 < wazideploy_manifest.yml > shiplist-utf-8.xml"
+						//	sh "chtag -c UTF-8 shiplist-utf-8.xml"
+						//}
 
                         println("${PipelineName}[INFO]: Gathering Version Name.")
 
