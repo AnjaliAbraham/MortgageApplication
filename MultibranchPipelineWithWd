@@ -810,6 +810,7 @@ pipeline {
 	                    //def pMatcher = pattern.matcher(WdManifestContent)
 
                         Packageversion=searchLogOutput("version: \".*\"", WdManifestContent)
+                        Packageversion=Packageversion.substring(10,Packageverison.length-1)
                         println(Packageversion)
 
                         // Locate the Version Name in the WD Manifest file.
@@ -1025,15 +1026,15 @@ pipeline {
 
 @NonCPS
 def searchLogOutput(String regexPattern, String logFileContent){
-    println("******* Start searchLogOutput *******: ${regexPattern} and ${logFileContent}")
+    //println("******* Start searchLogOutput *******: ${regexPattern} and ${logFileContent}")
 	pattern = java.util.regex.Pattern.compile(regexPattern)
 	def pMatcher = pattern.matcher(logFileContent)
 	if (pMatcher.find()) {
 		def result = "${pMatcher.group()}"
-        println("Results == ${result}")
+        //println("Results == ${result}")
 		return result
 	} else {
-		println("Not found!!!!!!!")
+		//println("Not found!!!!!!!")
         return null
 	}
 }
