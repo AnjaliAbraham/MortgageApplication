@@ -1018,8 +1018,10 @@ def searchLogOutput(String regexPattern, String logFileContent){
 	def pMatcher = pattern.matcher(logFileContent)
 	if (pMatcher.find()) {
 		def result = "${pMatcher.group(1)}"
+        println("Results == ${result}")
 		return result
 	} else {
-		return null
+		println("Not found!!!!!!!")
+        return null
 	}
 }
