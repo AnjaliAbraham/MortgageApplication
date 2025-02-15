@@ -800,12 +800,12 @@ pipeline {
 						//	sh "chtag -c UTF-8 shiplist-utf-8.xml"
 						//}
 
-                        println("${PipelineName}[INFO]: Gathering Version Name.")
+                        println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
 
                         // Locate the Version Name in the WD Manifest file.
 						PackageVersion = searchLogOutput("version: \".*\"", readFile("${WdManifest}")) // passed into subsequent stage
-						if (PackageVersion){
-							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
+						//if (PackageVersion){
+						//	println("${PipelineName}[INFO]: UCD Component Version Name: ${PackageVersion}")
 							
 							// Locate the UCD Component Version URL in the output log.
 							//def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
@@ -817,7 +817,7 @@ pipeline {
 							//	createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
 							//}
 						//} else {
-                        }
+                        //}
 
 						println("${PipelineName}[INFO]: Packaging job passed. Version: ${PackageVersion}")
 					}
