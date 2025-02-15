@@ -1029,7 +1029,7 @@ def searchLogOutput(String regexPattern, String logFileContent){
 	pattern = java.util.regex.Pattern.compile(regexPattern)
 	def pMatcher = pattern.matcher(logFileContent)
 	if (pMatcher.find()) {
-		def result = "${pMatcher.group(1)}"
+		def result = "${pMatcher.group()}"
         println("Results == ${result}")
 		return result
 	} else {
