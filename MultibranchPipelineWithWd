@@ -803,13 +803,11 @@ pipeline {
 						//}
 
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
-                        def WdManifestLines = new File('${WdManifest}').readLines()
-                        println("**** File LINE******}")
-                        def VersionLine = WdManifestLines[6]
-                        println("**** File Contnet******: ${VersionLine}")
-
+                        def WdManifestContent = readFile("${WdManifest}")
+                        println("**** File Content******: ${WdManifestContent}}")
+                    
                         // Locate the Version Name in the WD Manifest file.
-						//PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
+						PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
 						//if (PackageVersion){
 						//	println("${PipelineName}[INFO]: UCD Component Version Name: ${PackageVersion}")
 							
@@ -1020,6 +1018,7 @@ pipeline {
 
 @NonCPS
 def searchLogOutput(String regexPattern, String logFileContent){
+    println("******* Start searchLogOutput *******")
 	pattern = java.util.regex.Pattern.compile(regexPattern)
 	def pMatcher = pattern.matcher(logFileContent)
 	if (pMatcher.find()) {
