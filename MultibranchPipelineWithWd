@@ -804,6 +804,7 @@ pipeline {
 
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
                         def WdManifestLines = new File("${WdManifest}").readLines()
+                        println("**** File LINE******: ${VWdManifestLine}")
                         def VersionLine = WdManifestLines[6]
                         println("**** File Contnet******: ${VersionLine}")
 
