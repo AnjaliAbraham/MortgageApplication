@@ -801,10 +801,11 @@ pipeline {
 						//}
 
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
-                        println("readFile("${WdManifest}")")
+                        def WdManifestContent = readFile("${WdManifest}")
+                        println("**** File Contnet******: ${WdManifestContent}")
 
                         // Locate the Version Name in the WD Manifest file.
-						PackageVersion = searchLogOutput("version: \".*\"", readFile("${WdManifest}")) // passed into subsequent stage
+						PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
 						//if (PackageVersion){
 						//	println("${PipelineName}[INFO]: UCD Component Version Name: ${PackageVersion}")
 							
