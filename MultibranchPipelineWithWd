@@ -768,12 +768,12 @@ pipeline {
 							fi
 
 							if [ -z \${newVersionTag} ]; then
-									PackageVersion="build-${BuildNumber}"
+									${PackageVersion}="build-${BuildNumber}"
 							else
-									PackageVersion="\${newVersionTag}.build-${BuildNumber}"
+									${PackageVersion}="\${newVersionTag}.build-${BuildNumber}"
 							fi
 
-							echo "${PipelineName}[INFO] Computed package version: \${PackageVersion}"
+							echo "${PipelineName}[INFO] Computed package version: ${PackageVersion}"
 
 							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVersion}"
 							
