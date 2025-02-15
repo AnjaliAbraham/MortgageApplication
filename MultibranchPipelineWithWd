@@ -8,8 +8,8 @@
 //
 // Refer to README.md for more information.
 //
-import java.nio.file.Files;
-import java.nio.file.Paths;
+//import java.nio.file.Files;
+//import java.nio.file.Paths;
 
 // Jenkins
 //
@@ -806,9 +806,12 @@ pipeline {
                         def WdManifestContent = readFile("${WdManifest}")
                         println("**** File Content******: ${WdManifestContent}}")
 
-                        pattern = java.util.regex.Pattern.compile("version: \".*\"")
-	                    def pMatcher = pattern.matcher(WdManifestContent)
-                    
+                        //pattern = java.util.regex.Pattern.compile("version: \".*\"")
+	                    //def pMatcher = pattern.matcher(WdManifestContent)
+
+                        Packageversion=searchLogOutput("version: \".*\"", WdManifestContent)
+                        println(Packageversion)
+
                         // Locate the Version Name in the WD Manifest file.
 						//PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
                         
@@ -827,7 +830,7 @@ pipeline {
 						//} else {
                         //}
 
-						println("${PipelineName}[INFO]: Packaging job passed. Version: ${pMatcher}")
+						println("${PipelineName}[INFO]: Packaging job passed. Version:")
 					}
 					else {
 						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
