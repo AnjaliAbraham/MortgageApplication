@@ -801,26 +801,14 @@ pipeline {
                         //println("**** File Content******: ${WdManifestContent}}")
 
                         def version = searchLogOutput("version: \".*\"", WdManifestContent)
-                        Packageversion = version.substring(version.indexof('"'),version.length()-1)
-                        println(Packageversion)
-
-                        // Locate the Version Name in the WD Manifest file.
-						//PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
-                        
-                        //if (PackageVersion){
-						//	println("${PipelineName}[INFO]: UCD Component Version Name: ${PackageVersion}")
-							
-							// Locate the UCD Component Version URL in the output log.
-							//def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
-							//if (ucdVersionUrl){
-							//	println("${PipelineName}[INFO]: UCD Component Version URL: ${ucdVersionUrl}")
-							//	createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdVersionName)</a>"
-							//} else {
-							//	Msg = "Fetching the UCD Component Version URL failed. Please check ${ucdBuzToolLogName}"
-							//	createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-							//}
-						//} else {
-                        //}
+                        if (version){
+                            println("${PipelineName}[INFO]: ${version}")
+                            Packageversion = version.substring(10,version.length()-1)
+                            //println(Packageversion)
+                        } else {
+							Msg = "Fetching the UCD Component Version URL failed. Please check ${WdManifest}"
+							createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+						}
 
 						println("${PipelineName}[INFO]: Packaging job passed. Version: ${Packageversion}")
 					}
@@ -914,9 +902,9 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
-
-                    println("${PipelineName}[INFO]: Artifactory URL: ${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar")
-					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
+                    def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
+                    println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL}"
 					WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
 					if (WdGenDeployPlanrc == 0) {
