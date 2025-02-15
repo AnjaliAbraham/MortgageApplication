@@ -805,10 +805,14 @@ pipeline {
                         println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
                         def WdManifestContent = readFile("${WdManifest}")
                         println("**** File Content******: ${WdManifestContent}}")
+
+                        pattern = java.util.regex.Pattern.compile("version: \".*\"")
+	                    def pMatcher = pattern.matcher(WdManifestContent)
                     
                         // Locate the Version Name in the WD Manifest file.
-						PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
-						//if (PackageVersion){
+						//PackageVersion = searchLogOutput("version: \".*\"", ${WdManifestContent}) // passed into subsequent stage
+                        
+                        //if (PackageVersion){
 						//	println("${PipelineName}[INFO]: UCD Component Version Name: ${PackageVersion}")
 							
 							// Locate the UCD Component Version URL in the output log.
@@ -823,7 +827,7 @@ pipeline {
 						//} else {
                         //}
 
-						println("${PipelineName}[INFO]: Packaging job passed. Version: ${PackageVersion}")
+						println("${PipelineName}[INFO]: Packaging job passed. Version: ${pMatcher}")
 					}
 					else {
 						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
