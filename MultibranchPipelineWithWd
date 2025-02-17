@@ -299,6 +299,7 @@ pipeline {
 
 						WdDoPackaging   = true  // Perform the Packaging.
 						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
+                        DeployOutputDir = "${BuildDir}/deployPkgDir"
 						
 						//PackageName		= "${AppName}.build-${BuildNumber}"
 						
@@ -948,9 +949,9 @@ pipeline {
 			post {
 				always {
 					// Pick up files created by the packaging.
-					 dir ("${BuildOutputDir}") {
+					 dir ("${DeployOutputDir}") {
 					 	archiveArtifacts allowEmptyArchive: true,
-					 		artifacts: '*.log,*.json,*.html,*.txt,*.yml,*.yaml',
+					 		artifacts: '*.html,*.yaml',
 					 		excludes: '*clist',
 					 		onlyIfSuccessful: false
 					 }
@@ -981,7 +982,7 @@ pipeline {
 			post {
 				always {
 					// Pick up files created by the deployment.
-					 dir ("${BuildOutputDir}") {
+					 dir ("${DeployOutputDir}/deploy") {
 					 	archiveArtifacts allowEmptyArchive: true,
 					 		artifacts: '*.log,*.json,*.html,*.txt,*.yml,*.yaml',
 					 		excludes: '*clist',
