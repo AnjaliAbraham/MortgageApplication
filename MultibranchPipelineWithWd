@@ -929,8 +929,11 @@ pipeline {
                     
                     if (ArtifactoryUpload == true) {
                         def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
+                        def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
+
                         println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
-                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL}"
+                        println("${PipelineName}[INFO]: Wazi Deploy Configuration File: ${WdConfigFile}")
+                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL} -c ${WdConfigFile}} "
 					} else {
                         WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
                     }
@@ -982,9 +985,9 @@ pipeline {
 			post {
 				always {
 					// Pick up files created by the deployment.
-					 dir ("${DeployOutputDir}/deploy") {
+					 dir ("${DeployOutputDir}/deploy/evidences") {
 					 	archiveArtifacts allowEmptyArchive: true,
-					 		artifacts: '*.log,*.json,*.html,*.txt,*.yml,*.yaml',
+					 		artifacts: '*.yml,*.yaml',
 					 		excludes: '*clist',
 					 		onlyIfSuccessful: false
 					 }
