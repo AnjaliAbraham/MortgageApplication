@@ -133,13 +133,17 @@ def BranchOkay                = false
 //
 //		WdDoPackaging         - If true, perform the Packaging.
 // 		WdDoDeployment        - If true, perform the Deployment through Wazi Deploy.
+//     ArtifactoryUpload      - Upload to artifactory flag
 //
 def WdDoPackaging			   = true
+def ArtifactoryUpload          = false
+def Artifactory                = ""
+
 def WdDoDeployment			   = false
 def WdConfigDir				   = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
 def WdEnvFileIntegration  	   = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
-def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
-def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
+//def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
+//def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
 //
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
 //
@@ -222,7 +226,13 @@ pipeline {
 								description: 'Enable pipeline logging',
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
-							)
+							),
+                            choice(
+                                choices : ["no", "yes"],
+								description: 'Enable Artifactory Upload',
+								defaultValue: 'no',
+								name: 'ArtifactoryUpload'
+                            )
 						])
 					])
 
@@ -235,6 +245,14 @@ pipeline {
 					} else {
 						zAppBuildVerbose = ""
 						pipeverbose = false
+					}
+
+                    if (params.ArtifactoryUpload.equals("yes")){
+						Artifactory = "-u"
+						ArtifactoryUpload = true
+					} else {
+						Artifactory = ""
+						ArtifactoryUpload = false
 					}
 
 					PipelineType = params.PipelineType
@@ -408,7 +426,10 @@ pipeline {
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
+                    println("*     Artifactory Upload      : ${ArtifactoryUpload}")
+                    if (ArtifactoryUpload) {
                     println("*     ArtifactoryURL          : ${ArtifactoryURL}")
+                    }
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -533,7 +554,7 @@ pipeline {
 			}
 		} // End: stage('Build')
 
-		stage('SonarQube Analysis') {
+/*		stage('SonarQube Analysis') {
 			// Application repository is automatically checked out
 			agent { label JenkinsX86Agent }
 
@@ -782,7 +803,7 @@ pipeline {
 
 							echo "${PipelineName}[INFO] Computed package version: \${PackageVer}"
 
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} ${Artifactory} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
 							
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
@@ -796,21 +817,23 @@ pipeline {
 
 					if (Packagerc == 0) {
 
-                        println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
-                        def WdManifestContent = readFile("${WdManifest}")
-                        //println("**** File Content******: ${WdManifestContent}}")
+                        if (ArtifactoryUpload == true) {
+                            println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest} for Artifactory URL.")
+                            def WdManifestContent = readFile("${WdManifest}")
+                            //println("**** File Content******: ${WdManifestContent}}")
 
-                        def version = searchLogOutput("version: \".*\"", WdManifestContent)
-                        if (version){
-                            println("${PipelineName}[INFO]: ${version}")
-                            Packageversion = version.substring(10,version.length()-1)
-                            //println(Packageversion)
-                        } else {
-							Msg = "Fetching the UCD Component Version URL failed. Please check ${WdManifest}"
-							createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-						}
+                            def version = searchLogOutput("version: \".*\"", WdManifestContent)
+                            if (version){
+                                println("${PipelineName}[INFO]: ${version}")
+                                Packageversion = version.substring(10,version.length()-1)
+                                //println(Packageversion)
+                            } else {
+                                Msg = "Fetching the Version URL failed. Please check ${WdManifest}"
+                                createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+                            }
+                        }
 
-						println("${PipelineName}[INFO]: Packaging job passed. Version: ${Packageversion}")
+						println("${PipelineName}[INFO]: Packaging job passed.")
 					}
 					else {
 						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
