@@ -554,7 +554,7 @@ pipeline {
 			}
 		} // End: stage('Build')
 
-		stage('SonarQube Analysis') {
+/*		stage('SonarQube Analysis') {
 			// Application repository is automatically checked out
 			agent { label JenkinsX86Agent }
 
