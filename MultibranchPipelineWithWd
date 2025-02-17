@@ -818,7 +818,7 @@ pipeline {
 					if (Packagerc == 0) {
 
                         if (ArtifactoryUpload) {
-                            println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
+                            println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest} for Artifactory URL.")
                             def WdManifestContent = readFile("${WdManifest}")
                             //println("**** File Content******: ${WdManifestContent}}")
 
