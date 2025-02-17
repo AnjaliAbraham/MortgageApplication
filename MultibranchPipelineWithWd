@@ -227,7 +227,7 @@ pipeline {
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
 							),
-                            choice{
+                            {
                                 choices : ["no", "yes"],
 								description: 'Enable Artifactory Upload',
 								defaultValue: 'no',
