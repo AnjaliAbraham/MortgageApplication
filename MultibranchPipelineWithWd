@@ -133,13 +133,17 @@ def BranchOkay                = false
 //
 //		WdDoPackaging         - If true, perform the Packaging.
 // 		WdDoDeployment        - If true, perform the Deployment through Wazi Deploy.
+//     ArtifactoryUpload      - Upload to artifactory flag
 //
 def WdDoPackaging			   = true
+def ArtifactoryUpload          = false
+def Artifactory                = ""
+
 def WdDoDeployment			   = false
 def WdConfigDir				   = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
 def WdEnvFileIntegration  	   = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
-def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
-def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
+//def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
+//def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
 //
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
 //
@@ -223,6 +227,12 @@ pipeline {
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
 							)
+                            choice{
+                                choices : ["no", "yes"],
+								description: 'Enable Artifactory Upload',
+								defaultValue: 'no',
+								name: 'ArtifactoryUpload'
+                            }
 						])
 					])
 
@@ -235,6 +245,14 @@ pipeline {
 					} else {
 						zAppBuildVerbose = ""
 						pipeverbose = false
+					}
+
+                    if (params.ArtifactoryUpload.equals("yes")){
+						Artifactory = "-u"
+						ArtifactoryUpload = true
+					} else {
+						Artifactory = ""
+						ArtifactoryUpload = false
 					}
 
 					PipelineType = params.PipelineType
