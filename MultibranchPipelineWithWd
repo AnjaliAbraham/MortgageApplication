@@ -227,12 +227,12 @@ pipeline {
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
 							),
-                            {
+                            (
                                 choices : ["no", "yes"],
 								description: 'Enable Artifactory Upload',
 								defaultValue: 'no',
 								name: 'ArtifactoryUpload'
-                            }
+                            )
 						])
 					])
 
