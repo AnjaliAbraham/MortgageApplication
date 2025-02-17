@@ -925,10 +925,16 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
-                    def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
-                    println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
-					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL}"
-					WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
+                    
+                    if (ArtifactoryUpload == true) {
+                        def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
+                        println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
+                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL}"
+					} else {
+                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
+                    }
+                    
+                    WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
 					if (WdGenDeployPlanrc == 0) {
 						println("${PipelineName}[INFO]: Generate deployment plan job passed")
