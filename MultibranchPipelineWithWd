@@ -833,7 +833,7 @@ pipeline {
                             }
                         }
 
-						println("${PipelineName}[INFO]: Packaging job passed. Version: ${Packageversion}")
+						println("${PipelineName}[INFO]: Packaging job passed.")
 					}
 					else {
 						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
