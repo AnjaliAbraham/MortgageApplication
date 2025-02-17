@@ -226,7 +226,7 @@ pipeline {
 								description: 'Enable pipeline logging',
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
-							)
+							),
                             choice{
                                 choices : ["no", "yes"],
 								description: 'Enable Artifactory Upload',
@@ -426,7 +426,10 @@ pipeline {
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
+                    println("*     Artifactory Upload      : ${ArtifactoryUpload}")
+                    if (ArtifactoryUpload) {
                     println("*     ArtifactoryURL          : ${ArtifactoryURL}")
+                    }
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -800,7 +803,7 @@ pipeline {
 
 							echo "${PipelineName}[INFO] Computed package version: \${PackageVer}"
 
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} -u -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
+							CMD="packageBuildOutputs.sh -w ${WORKSPACE} ${Artifactory} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
 							
 							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
 							echo ""
@@ -814,19 +817,21 @@ pipeline {
 
 					if (Packagerc == 0) {
 
-                        println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
-                        def WdManifestContent = readFile("${WdManifest}")
-                        //println("**** File Content******: ${WdManifestContent}}")
+                        if (ArtifactoryUpload) {
+                            println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest}.")
+                            def WdManifestContent = readFile("${WdManifest}")
+                            //println("**** File Content******: ${WdManifestContent}}")
 
-                        def version = searchLogOutput("version: \".*\"", WdManifestContent)
-                        if (version){
-                            println("${PipelineName}[INFO]: ${version}")
-                            Packageversion = version.substring(10,version.length()-1)
-                            //println(Packageversion)
-                        } else {
-							Msg = "Fetching the UCD Component Version URL failed. Please check ${WdManifest}"
-							createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-						}
+                            def version = searchLogOutput("version: \".*\"", WdManifestContent)
+                            if (version){
+                                println("${PipelineName}[INFO]: ${version}")
+                                Packageversion = version.substring(10,version.length()-1)
+                                //println(Packageversion)
+                            } else {
+                                Msg = "Fetching the Version URL failed. Please check ${WdManifest}"
+                                createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
+                            }
+                        }
 
 						println("${PipelineName}[INFO]: Packaging job passed. Version: ${Packageversion}")
 					}
