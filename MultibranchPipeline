@@ -1,7 +1,7 @@
 // Name: MultiBranchPipeline
 //
 // Description: A sample Jenkins Declarative Multibranch pipeline job that demonstrates how to
-// implement the IBM recommended Git flow branching model. 
+// implement the IBM recommended Git flow branching model.
 // https://ibm.github.io/z-devops-acceleration-program/docs/git-branching-model-for-mainframe-dev/
 // The pipeline uses Jenkins, IBM Dependency Based Build, SonarQube Scan and UrbanCode Deploy
 // and the Common Backend scripts
@@ -22,7 +22,7 @@ def JenkinsX86Agent			  = "x86-builder"  // Jenkins Node/Label to drive distribu
 def pipeverbose               = true  // Enabled Pipeline Debug Messages (true/false).
 
 // Lifecycle
-//   
+//
 // Variables for lifecycle management
 //
 //     PipelineType           - The type of pipeline relating to the development lifecycle. Set by the user via
@@ -60,7 +60,7 @@ def dbbDoBuild                = true
 //     sonarQubeConnection    - Name of the configured sonarQube Connection in Jenkins
 //     sonarQubeDoScan        - If true, perform the Sonar analysis. Computed in Branch Contol stage
 def sonarQubeConnection       = "zsonar1" // Configured SonarQube connection
-def sonarQubeDoScan           = true 
+def sonarQubeDoScan           = true
 
 // UrbanCode Deploy Packaging
 //
@@ -102,7 +102,7 @@ def baseLineReferenceFile     = ""
 //                              the Jenkins build Workspace name.
 def ucdDoDeployment           = false                 // If true, perform Deployment Step.
 def ucdApplicationProcess     = "appDeployment"
-def ucdEnvironment            = "Integration-Test"    
+def ucdEnvironment            = "Integration-Test"
 def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
 def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
 
@@ -253,7 +253,7 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						ucdDoPackaging  = true  // Perform the Packaging. 
+						ucdDoPackaging  = true  // Perform the Packaging.
 						ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
 
 						ucdVersionName = "${ucdVersionName}-${AppBranch}".replaceAll("/",".") // Prelimenary Package Version Name Prefix.
@@ -266,7 +266,7 @@ pipeline {
 						
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						ucdDoPackaging  = true  // Perform the Packaging. 
+						ucdDoPackaging  = true  // Perform the Packaging.
 						ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
 
 						ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
@@ -382,7 +382,7 @@ pipeline {
 							sh "echo ${PipelineName}[DEBUG]: CLASSPATH   = ${CLASSPATH}"
 						}
 						
-						BuildCmd = "dbbBuild.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ} ${zAppBuildVerbose}"
+						BuildCmd = "zBuilder.sh -w ${BuildDir} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -q ${AppHLQ}"
 						println("${PipelineName}[INFO]: Build Command = ${BuildCmd}")
 					
 						Buildrc = sh(script: "${BuildCmd}", returnStatus: true)
@@ -505,13 +505,13 @@ pipeline {
 
 							echo ${PipelineName}[INFO] Compute the Git tag for the next release.
 							echo ${PipelineName}[INFO] Retrieve baseline reference information from "${baselineReferenceFile}".
-							# Retrieve the baseline reference from the baselineReferenceFile       
+							# Retrieve the baseline reference from the baselineReferenceFile
 							if [ ! -f "${baselineReferenceFile}" ]; then
 								echo ${PipelineName}[ERROR] Applications baseline reference configuration file ${baselineReferenceFile} was not found.
 								exit 1
 							else
 								
-								# Extract the current branch 
+								# Extract the current branch
 								export mainBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$1 }'`
 								export secondBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$2 }'`
 								export thirdBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$3 }'`
@@ -559,7 +559,7 @@ pipeline {
 							ucdVer="${ucdVersionName}-\${newVersionTag}-${BuildNumber}"
 						fi
 						# This log message is fetched in a later step to define the UCD component version for the deployment stage
-						echo "${PipelineName}[INFO] Computed UCD component version name: \${ucdVer}" 
+						echo "${PipelineName}[INFO] Computed UCD component version name: \${ucdVer}"
 
 						CMD="ucdPackaging.sh -w ${BuildDir} -v \${ucdVer} -c ${ucdComponent}  -u ${env.BUILD_URL} -b ${AppBranch} -e /var/jenkins/zappbuild_config/MortgageAppArtifactRepository.properties"
 						

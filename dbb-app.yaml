@@ -6,11 +6,11 @@
 # US Government users restricted rights  -  Use, duplication or
 # disclosure restricted by GSA ADP schedule contract with IBM Corp.
 #
+# yaml-language-server: $schema=https://raw.githubusercontent.com/IBM/dbb/refs/heads/main/Schema/applicationConfigurationSchema.json
 version: 1.0.0
 application:
   name: MortgageApplication
   tasks:
-
     # Variable overrides for the ImpactAnalysis task
     - task: ImpactAnalysis
       variables:
@@ -59,12 +59,12 @@ application:
         # Flag indicating to run DB2 BIND PACKAGE.  Set to 'true' to bind SQL programs
         # can be overridden by file variables
         - name: performBindPackage
-          value: true
+          value: false
 
         # Flag indicating to run DB2 BIND PLAN.  Set to 'true' to bind SQL programs
         # can be overridden by file variables
         - name: performBindPlan
-          value: true
+          value: false
 
         # Bind jobcard for the JCL that is generated
         # can be overridden by file variables

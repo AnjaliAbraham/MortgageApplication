@@ -74,7 +74,7 @@
        COPY EPSNBRPM.
 
        PROCEDURE DIVISION USING EPS-NUMBER-VALIDATION.
-      *
+      * This is a dummy change
        A000-MAINLINE.
            MOVE EPSPARM-MAX-LENGTH              TO WS-IDX.
            DISPLAY "LOGGER: EPSNBRVL CALLED".

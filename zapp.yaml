@@ -23,7 +23,7 @@ profiles:
       command: "$DBB_HOME/bin/dbb build"
       lifecycle: user
       lifecycleArgs:
-        - "--hlq ${dbbHlq}"
+        - " --debug --hlq ${zopeneditor.userbuild.userSettings.dbbHlq}"
       additionalDependencies:
         - "dbb-app.yaml"
       logFilePatterns:
