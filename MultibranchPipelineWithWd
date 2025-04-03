@@ -581,7 +581,7 @@ pipeline {
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						//def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
-						ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
+						ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}", returnStatus: true)
 						//outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
 						//ComputeReleaseVersionrc = rc
 
