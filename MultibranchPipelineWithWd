@@ -575,8 +575,9 @@ pipeline {
 						println("${PipelineName}[INFO]: Compute the next release version.")
 						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${computeReleaseVersionCmd}")
-						def (outText , ComputeReleaseVersionrc) = runCommand(ComputeReleaseVersionCmd)
+						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
 						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStatus: true)
+						ComputeReleaseVersionrc = rc
 
 						if (ComputeReleaseVersionrc == 0) {
 							println("${PipelineName}[INFO]: Compute Release Version successfully : ${outText}")
