@@ -571,9 +571,10 @@ pipeline {
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
-					if (PipelineType == "release") {
+					if (PipelineType == "build") {
 						println("${PipelineName}[INFO]: Compute the next release version.")
-						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
+						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${computeReleaseVersionCmd}")
 						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
 						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStatus: true)
