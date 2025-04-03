@@ -1,7 +1,7 @@
 // Name: MultiBranchPipeline with Wazi Deploy
 //
 // Description: A sample Jenkins Declarative Multibranch pipeline job that demonstrates how to
-// implement the IBM recommended Git flow branching model. 
+// implement the IBM recommended Git flow branching model.
 // https://ibm.github.io/z-devops-acceleration-program/docs/git-branching-model-for-mainframe-dev/
 // The pipeline uses Jenkins, IBM Dependency Based Build, SonarQube Scan and UrbanCode Deploy
 // and the Common Backend scripts
@@ -24,7 +24,7 @@ def JenkinsX86Agent			  = "x86-builder"  // Jenkins Node/Label to drive distribu
 def pipeverbose               = true  // Enabled Pipeline Debug Messages (true/false).
 
 // Lifecycle
-//   
+//
 // Variables for lifecycle management
 //
 //     PipelineType           - The type of pipeline relating to the development lifecycle. Set by the user via
@@ -62,7 +62,7 @@ def dbbDoBuild                = true
 //     sonarQubeConnection    - Name of the configured sonarQube Connection in Jenkins
 //     sonarQubeDoScan        - If true, perform the Sonar analysis. Computed in Branch Contol stage
 def sonarQubeConnection       = "zsonar1" // Configured SonarQube connection
-def sonarQubeDoScan           = true 
+def sonarQubeDoScan           = true
 
 // UrbanCode Deploy Packaging
 //
@@ -106,7 +106,7 @@ def sonarQubeDoScan           = true
 // *******************************************************************************************************
 // def ucdDoDeployment           = false                 // If true, perform Deployment Step.
 // def ucdApplicationProcess     = "appDeployment"
-// def ucdEnvironment            = "Integration-Test"    
+// def ucdEnvironment            = "Integration-Test"
 // def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
 // def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
 
@@ -135,20 +135,20 @@ def BranchOkay                = false
 // 		WdDoDeployment        - If true, perform the Deployment through Wazi Deploy.
 //     ArtifactoryUpload      - Upload to artifactory flag
 //
-def WdDoPackaging			   = true
+def WdDoPackaging	           = true
 def ArtifactoryUpload          = false
 def Artifactory                = ""
 
-def WdDoDeployment			   = false
-def WdConfigDir				   = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
-def WdEnvFileIntegration  	   = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
-//def WdEnvFileAcceptance		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
-//def WdEnvFileProduction		   = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
+def WdDoDeployment	           = false
+def WdConfigDir		           = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
+def WdEnvFileIntegration       = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
+//def WdEnvFileAcceptance      = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
+//def WdEnvFileProduction      = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
 //
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
 //
-//def wdEvidencesRoot			   = "/var/work/wazi_deploy_evidences_github/"
-//def wdEvidencesIndex		   = "/var/work/wazi_deploy_evidences_github_index/"
+//def wdEvidencesRoot	       = "/var/work/wazi_deploy_evidences_github/"
+//def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_github_index/"
 
 // Internal Constants and Variables
 def BuildCmd                  = ""         // DBB Build Command.
@@ -158,6 +158,8 @@ def BuildOutputDir            = ""         // DBB Build Output Directory (Discov
 def BuildFile                 = ""         // Will contain the contents of the DBB buildFile.txt.
 def BuildHasFiles             = true       // DBB buildFile.txt indicates changed files.
 
+def ComputeReleaseVersionCmd  = ""		   // Compute Release Version Command.
+def ComputeReleaseVersionrc   = 0		   // Compute Release Version Return Code.
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
 //def PackageName			  = "" 		   // Package Name when deploy through Wazi Deploy.
@@ -168,12 +170,12 @@ def WdManifest                = ""         // Wazi Deploy Manifest File
 //def UcdDeployCmd            = ""         // UCD Deploy Command.
 //def UcdDeployrc             = 0          // UCD Deploy Command Return Code.
 
-def WdGenDeployPlanCmd		  = ""		   // Generate Deployment Plan Command.
-def WdGenDeployPlanrc		  = 0		   // Generate Deployment Plan Return Code.
-def ArtifactoryURL            = "http://10.3.20.231:8081/artifactory/MortgageApplication-repo-local"
-def WdDeployCmd				  = ""		   // Wazi Deploy Deploy Command.
-def WDDeployrc				  = 0		   // Wazi Deploy Return Code.
-def DeployOutputDir			  = ""         // Wazi Deploy Output Directory. 
+def WdGenDeployPlanCmd	      = ""		   // Generate Deployment Plan Command.
+def WdGenDeployPlanrc	      = 0		   // Generate Deployment Plan Return Code.
+def ArtifactoryURL            = ""
+def WdDeployCmd		          = ""		   // Wazi Deploy Deploy Command.
+def WDDeployrc		      	  = 0		   // Wazi Deploy Return Code.
+def DeployOutputDir	      	  = ""         // Wazi Deploy Output Directory.
 
 def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
@@ -311,7 +313,7 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						//ucdDoPackaging  = true  // Perform the Packaging. 
+						//ucdDoPackaging  = true  // Perform the Packaging.
 						//ucdDoDeployment = false // Do Not Perform the Deployment through UCD. Up to the developer to install it.
 
 						//ucdVersionName = "${ucdVersionName}-${AppBranch}".replaceAll("/",".") // Prelimenary Package Version Name Prefix.
@@ -329,7 +331,7 @@ pipeline {
 						
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						//ucdDoPackaging  = true  // Perform the Packaging. 
+						//ucdDoPackaging  = true  // Perform the Packaging.
 						//ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
 
 						//ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
@@ -428,9 +430,9 @@ pipeline {
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
                     println("*     Artifactory Upload      : ${ArtifactoryUpload}")
-                    if (ArtifactoryUpload) {
-                    println("*     ArtifactoryURL          : ${ArtifactoryURL}")
-                    }
+                    //if (ArtifactoryUpload) {
+                    //println("*     ArtifactoryURL          : ${ArtifactoryURL}")
+                    //}
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -555,180 +557,6 @@ pipeline {
 			}
 		} // End: stage('Build')
 
-/*		stage('SonarQube Analysis') {
-			// Application repository is automatically checked out
-			agent { label JenkinsX86Agent }
-
-			when {
-				expression { return ((sonarQubeDoScan == true) && (autoCancelled == false)) }
-			}
-
-			steps {
-				// Pull scanner configuration
-				dir ("${WORKSPACE}/${AppName}") {
-					withSonarQubeEnv(sonarQubeConnection) {
-						sh "sonar-scanner"
-					}
-				}
-
-			}
-  		} // End: stage('SonarQube Analysis')
-
-/*		stage('Packaging') {
-			when {
-				expression { return ((ucdDoPackaging == true) && (autoCancelled == false)) }
-			}
-			steps {
-				script {
-					println("${PipelineName}[INFO]: Packaging Starting.")
-					MsgHdr = "<strong>Packaging Step:</strong>"
-
-					ucdBuzToolLog = "${BuildOutputDir}/${ucdBuzToolLogName}"
-
-					println("${PipelineName}[INFO]: BuzTool Log = ${ucdBuzToolLog}.")
-					
-					PackageCmd = """
-						set +x
-						# Compute the next release name for release pipelines
-						if [ "${PipelineType}" = "release" ]; then
-
-							echo ${PipelineName}[INFO] Compute the Git tag for the next release.
-							echo ${PipelineName}[INFO] Retrieve baseline reference information from "${baselineReferenceFile}".
-							# Retrieve the baseline reference from the baselineReferenceFile       
-							if [ ! -f "${baselineReferenceFile}" ]; then
-								echo ${PipelineName}[ERROR] Applications baseline reference configuration file ${baselineReferenceFile} was not found.
-								exit 1
-							else
-								
-								# Extract the current branch 
-								export mainBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$1 }'`
-								export secondBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$2 }'`
-								export thirdBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$3 }'`
-
-								echo ${PipelineName}[INFO] Branch: $AppBranch
-								# debug echo ${PipelineName}[INFO] Release segment: \${mainBranchSegment}, \${secondBranchSegment}, \${thirdBranchSegment}
-								echo ${PipelineName}[INFO] Selected Release Type: $releaseType
-
-
-								# Find base line version of the current branch from the baseLineReferenceFile
-								case \${mainBranchSegment} in
-									"main")
-										export baselineRef=`cat "${baselineReferenceFile}" | grep "^\${mainBranchSegment}" | awk -F "=" '{ print \$2 }'`
-								;;
-									"release")
-										export baselineRef=`cat "${baselineReferenceFile}" | grep "^release/\${secondBranchSegment}" | awk -F "=" '{ print \$2 }'`
-								;;
-								esac
-								
-								if [ -z \${baselineRef} ]; then
-									echo ${PipelineName}[ERROR] No baseline ref was found for branch name ${AppBranch} in ${baselineReferenceFile}.
-									exit 1
-								else
-									echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
-								fi
-								# Compute the name of the next release based on the releaseType
-								if [ "${releaseType}" = "patch" ]; then */
-//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
-//								fi
-//								if [ "${releaseType}" = "minor" ]; then
-//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
-//								fi
-//								if [ "${releaseType}" = "major" ]; then
-//									export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
-//								fi
-//
-/*								export newVersionTag=\$(echo "rel-\${newVersion}")
-								echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
-							fi
-						fi
-
-						if [ -z \${newVersionTag} ]; then
-							ucdVer="${ucdVersionName}-${BuildNumber}"
-						else
-							ucdVer="${ucdVersionName}-\${newVersionTag}-${BuildNumber}"
-						fi
-						# This log message is fetched in a later step to define the UCD component version for the deployment stage
-						echo "${PipelineName}[INFO] Computed UCD component version name: \${ucdVer}" 
-
-						CMD="ucdPackaging.sh -w ${BuildDir} -v \${ucdVer} -c ${ucdComponent}  -u ${env.BUILD_URL} -b ${AppBranch} -e /var/jenkins/zappbuild_config/MortgageAppArtifactRepository.properties"
-						
-						echo "${PipelineName}[INFO]: Package Command = \${CMD}"
-						echo ""
-						\${CMD}
-					"""
-											
-					
-					tee("${ucdBuzToolLog}") {
-					Packagerc = sh(script: "${PackageCmd}", label: "Packaging command ucdPackaging.sh", returnStatus: true)
-					}
-
-					if (Packagerc == 0) {
-
-						// Create a copy with the correct encoding so it will be viewable in the Jenkins Job Log.
-						dir ("${BuildOutputDir}") {
-							sh "iconv -f ${DefaultEncoding} -t UTF-8 < shiplist.xml > shiplist-utf-8.xml"
-							sh "chtag -c UTF-8 shiplist-utf-8.xml"
-						}
-						
-						println("${PipelineName}[INFO]: Gathering UCD Component Version Name and URL.")
-
-						// Locate the UCD Component Version Name in the output log.
-						ucdVersionName = searchLogOutput(".*Computed UCD component version name: (.*)", readFile("${ucdBuzToolLog}")) // passed into subsequent stage
-						if (ucdVersionName){
-							println("${PipelineName}[INFO]: UCD Component Version Name: ${ucdVersionName}")
-							
-							// Locate the UCD Component Version URL in the output log.
-							def ucdVersionUrl = searchLogOutput("version.url -> (.*)", readFile("${ucdBuzToolLog}"))
-							if (ucdVersionUrl){
-								println("${PipelineName}[INFO]: UCD Component Version URL: ${ucdVersionUrl}")
-								createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdVersionUrl\' target=\'_other\'>UCD Component Version (name: $ucdVersionName)</a>"
-							} else {
-								Msg = "Fetching the UCD Component Version URL failed. Please check ${ucdBuzToolLogName}"
-								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-							}
-						} else {
-							Msg = "Fetching the UCD Component Version Name failed. Please check ${ucdBuzToolLogName}"
-							println("${PipelineName}[WARN]: ${Msg}")
-							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-							ucdDoDeployment = false // Do not deploy if packaging failed.
-							// Mark the job and stage as failed.
-							catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-									sh "echo 'Fetching the UCD Component Version Name failed. Please check log.' && exit 1"
-							}	
-						}
-	
-						// End of if (Packagerc == 0)
-					} else {
-						Msg = "Packaging resulted in a return code=${Packagerc}. Refer to ${ucdBuzToolLogName}."
-						println("${PipelineName}[WARN]: ${Msg}")
-						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"						
-						ucdDoDeployment = false // Do not deploy if packaging failed.
-						// Mark the job and stage as failed.
-						catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-									sh "echo 'Packaging script returned rc=${Packagerc}. Please check log.' && exit ${Packagerc}"
-						}
-					}
-					
-					if (pipeverbose) {
-						dir ("${BuildOutputDir}") {
-							sh "pwd ; ls -alT"
-						}
-					}
-				}
-			}
-			post {
-				always {
-					// Pick up the files created by the packaging
-					dir ("${BuildOutputDir}") {
-						archiveArtifacts allowEmptyArchive: true,
-							artifacts: '*.xml,*.log',
-							excludes: '*clist',
-							onlyIfSuccessful: false
-					}
-				}
-			}
-		} // End: stage('Packaging') */
-
 		stage('Packaging') {
 			when {
 					expression { return ((WdDoPackaging == true) && (autoCancelled == false)) }
@@ -736,108 +564,41 @@ pipeline {
 		steps {
 				script {
 					println("${PipelineName}[INFO]: Packaging Starting.")
+					println("${PipelineName}[INFO]: Pipeline Type = ${PipelineType}")
+					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
-					//Packagerc = 0
-					
-					PackageCmd = """
-							set +x
-							# Compute the next release name for release pipelines
-							if [ "${PipelineType}" = "release" ]; then
+					if (PipelineType == "release") {
+						println("${PipelineName}[INFO]: Compute the next release version.")
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
+						println("${PipelineName}[INFO]: Compute Release Version Command = ${computeReleaseVersionCmd}")
+						def (outText , ComputeReleaseVersionrc) = runCommand(ComputeReleaseVersionCmd)
+						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStatus: true)
 
-									echo ${PipelineName}[INFO] Compute the Git tag for the next release.
-									echo ${PipelineName}[INFO] Retrieve baseline reference information from "${baselineReferenceFile}".
-									# Retrieve the baseline reference from the baselineReferenceFile       
-									if [ ! -f "${baselineReferenceFile}" ]; then
-										echo ${PipelineName}[ERROR] Applications baseline reference configuration file ${baselineReferenceFile} was not found.
-										exit 1
-									else
-										# Extract the current branch 
-										export mainBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$1 }'`
-										export secondBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$2 }'`
-										export thirdBranchSegment=`echo "${AppBranch}" | awk -F "/" '{ print \$3 }'`
-
-										echo ${PipelineName}[INFO] Branch: $AppBranch
-										echo ${PipelineName}[INFO] Release segment: \${mainBranchSegment}, \${secondBranchSegment}, \${thirdBranchSegment}
-										echo ${PipelineName}[INFO] Selected Release Type: $releaseType
-
-										# Find base line version of the current branch from the baseLineReferenceFile
-										case \${mainBranchSegment} in
-											"main")
-												export baselineRef=`cat "${baselineReferenceFile}" | grep "^\${mainBranchSegment}" | awk -F "=" '{ print \$2 }'`
-										;;
-											"release")
-												export baselineRef=`cat "${baselineReferenceFile}" | grep "^release/\${secondBranchSegment}" | awk -F "=" '{ print \$2 }'`
-										;;
-										esac
-										
-										if [ -z \${baselineRef} ]; then
-											echo ${PipelineName}[ERROR] No baseline ref was found for branch name ${AppBranch} in ${baselineReferenceFile}.
-											exit 1
-										else
-											echo ${PipelineName}[INFO] Baseline Reference: \${baselineRef}
-										fi
-										# Compute the name of the next release based on the releaseType
-										if [ "${releaseType}" = "patch" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$3 += 1 ; print}'`
-										fi
-										if [ "${releaseType}" = "minor" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tags/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$2 += 1 ; \$3 = 0; print}'`
-										fi
-										if [ "${releaseType}" = "major" ]; then
-											export newVersion=`echo \${baselineRef} | sed 's/^["refs/tag/rel-]*//g' | sed 's/-[a-zA-Z0-9]*//g' | awk -F. -v OFS=. '{\$1 += 1 ; \$2 = 0; \$3 = 0; print}'`
-										fi
-
-										export newVersionTag=\$(echo "rel-\${newVersion}")
-										echo "${PipelineName}[INFO] Computed tag for the next release: \${newVersionTag}"
-									fi
-							fi
-
-							if [ -z \${newVersionTag} ]; then
-									PackageVer="build-${BuildNumber}"
-							else
-									PackageVer="\${newVersionTag}.build-${BuildNumber}"
-							fi
-
-							echo "${PipelineName}[INFO] Computed package version: \${PackageVer}"
-
-							CMD="packageBuildOutputs.sh -w ${WORKSPACE} ${Artifactory} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -v \${PackageVer}"
+						if (ComputeReleaseVersionrc == 0) {
+							println("${PipelineName}[INFO]: Compute Release Version successfully : ${outText}")
 							
-							echo "${PipelineName}[INFO]: Package Command = \${CMD}"
-							echo ""
-							\${CMD}
-					"""
+							autoCancelled == true
 
-					// PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -t ${AppName}.tar -a ${AppName} -b ${AppBranch} -p ${PipelineType} -u -v ${PackageName}"
-					//Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
+							/*println("${PipelineName}[INFO]: Packaging starts")
+							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i {}"
+							println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
 
-					Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
+							Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
 
-					if (Packagerc == 0) {
-
-                        if (ArtifactoryUpload == true) {
-                            println("${PipelineName}[INFO]: Gathering Version Name from ${WdManifest} for Artifactory URL.")
-                            def WdManifestContent = readFile("${WdManifest}")
-                            //println("**** File Content******: ${WdManifestContent}}")
-
-                            def version = searchLogOutput("version: \".*\"", WdManifestContent)
-                            if (version){
-                                println("${PipelineName}[INFO]: ${version}")
-                                Packageversion = version.substring(10,version.length()-1)
-                                //println(Packageversion)
-                            } else {
-                                Msg = "Fetching the Version URL failed. Please check ${WdManifest}"
-                                createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-                            }
-                        }
-
-						println("${PipelineName}[INFO]: Packaging job passed.")
-					}
-					else {
-						println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
+							if (Packagerc == 0) {
+								println("${PipelineName}[INFO]: Packaging job passed.")
+							}
+							else {
+								println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
+							} */
+						}
+						else {
+							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${Packagerc}")
+						}
 					}			
 				}
 		}
@@ -854,70 +615,6 @@ pipeline {
 		}
 	}
 
-/*		stage('Deploy to INT') {
-			when {
-				expression { return ((ucdDoDeployment == true) && (autoCancelled == false)) }
-			}
-			steps {
-				script {
-					println("${PipelineName}[INFO]: Deployment Starting.")
-					MsgHdr = "<strong>Deployment Step:</strong>"
-
-					if (BuildHasFiles) {
-						script {
-							ucdDeploymentLog = "${BuildOutputDir}/${ucdDeploymentLogName}"
-							println("${PipelineName}[INFO]: UCD Deployment Log = ${ucdDeploymentLog}")
-							
-							// TODO: Create variable for SSL verify?
-							UcdDeployCmd = "ucdDeploy.sh -a ${ucdApplication} -p ${ucdApplicationProcess} -e ${ucdEnvironment} -d ${ucdComponent}:${ucdVersionName} -k"
-
-							tee("${ucdDeploymentLog}") {
-								UcdDeployrc = sh(script: "${UcdDeployCmd}", returnStatus: true)
-							}
-							if (UcdDeployrc == 0) {
-
-								println("${PipelineName}[INFO]: Gathering UCD Deployment Request URL.")
-								
-								def ucdDeployRequestUrl = searchLogOutput("Follow Process Request: (.*)", readFile("${ucdDeploymentLog}"))
-								if (ucdDeployRequestUrl){
-									println("${PipelineName}[INFO]: UCD Deployment Request: ${ucdDeployRequestUrl}")
-									createSummary icon:"accept.svg", text: "${MsgHdr} <a href=\'$ucdDeployRequestUrl\' target=\'_other\'>UCD Deployment Request</a>"
-								} else {
-									Msg = "Could not retrieve UCD Deployment Request URL."
-									println("${PipelineName}[WARN]: ${Msg}")
-									createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-								}
-								
-							} else {
-								Msg = "UCD Deployment request resulted in a return code=${UcdDeployrc}. Refer to ${ucdDeploymentLogName}."
-								println("${PipelineName}[WARN]: ${Msg}")
-								createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-								// Mark the job and stage as failed.
-								catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-									sh "echo 'UCD Deployment request resulted in a return code=${UcdDeployrc}. Please check log.' && exit ${UcdDeployrc}"
-								}
-							}
-						}
-					}
-
-					if (pipeverbose) {
-						dir ("${BuildOutputDir}") {
-							sh "pwd ; ls -alT"
-						}
-					}
-				}
-			}
-			post {
-				always {
-					// Pick up the Deployment Console Output (STDOUT).
-					dir ("${BuildOutputDir}") {
-						archiveArtifacts allowEmptyArchive: true,
-							artifacts: ucdDeploymentLogName,
-							onlyIfSuccessful: false
-					}
-				}
-			}
-		} // End: stage('Deployment') */
 		stage ('Generate Deployment Plan') {
 			when {
 				expression { return ((WdDoDeployment == true) && (autoCancelled == false)) }
@@ -926,7 +623,7 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
-                    
+
                     if (ArtifactoryUpload == true) {
                         def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
                         def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
@@ -937,7 +634,7 @@ pipeline {
 					} else {
                         WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
                     }
-                    
+
                     WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
 					if (WdGenDeployPlanrc == 0) {
@@ -1049,4 +746,17 @@ def searchLogOutput(String regexPattern, String logFileContent){
 		//println("Not found!!!!!!!")
         return null
 	}
+}
+
+def runCommand(String cmd) {
+    def stdout
+    def rc = 0
+    try {
+        stdout = sh(script: cmd, returnStdout: true)
+        echo stdout
+    } catch (e) {
+        echo "${e}"
+        rc = "${e}".tokenize().last()
+    }
+    return [stdout, rc]
 }
