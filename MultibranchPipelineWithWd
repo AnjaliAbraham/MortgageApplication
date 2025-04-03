@@ -604,7 +604,7 @@ pipeline {
 							} */
 						}
 						else {
-							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${Packagerc}")
+							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${ComputeReleaseVersionrc}")
 							autoCancelled == true
 						}
 						autoCancelled == true
