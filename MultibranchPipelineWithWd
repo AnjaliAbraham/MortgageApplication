@@ -578,9 +578,10 @@ pipeline {
 						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
-						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
-						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStatus: true)
-						ComputeReleaseVersionrc = rc
+						//def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
+						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
+						def outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
+						//ComputeReleaseVersionrc = rc
 
 						if (ComputeReleaseVersionrc == 0) {
 							println("${PipelineName}[INFO]: Compute Release Version successfully : ${outText}")
@@ -757,7 +758,8 @@ def searchLogOutput(String regexPattern, String logFileContent){
 def runCommand(String cmd) {
     def stdout
     def rc = 0
-    try {
+    println("******* Start runCommand *******")
+	try {
         stdout = sh(script: cmd, returnStdout: true)
         echo stdout
     } catch (e) {
