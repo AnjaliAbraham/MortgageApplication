@@ -568,6 +568,8 @@ pipeline {
 					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
+					def outText = ""
+
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
@@ -579,8 +581,8 @@ pipeline {
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						//def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
-						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
-						def outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
+						ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
+						//outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
 						//ComputeReleaseVersionrc = rc
 
 						if (ComputeReleaseVersionrc == 0) {
