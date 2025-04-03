@@ -573,9 +573,11 @@ pipeline {
 
 					if (PipelineType == "build") {
 						println("${PipelineName}[INFO]: Compute the next release version.")
+						println("${PipelineName}[INFO]: Workspace = ${WORKSPACE} AppName = ${AppName}")
 						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
 						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
-						println("${PipelineName}[INFO]: Compute Release Version Command = ${computeReleaseVersionCmd}")
+						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
+						
 						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
 						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}" , returnStatus: true)
 						ComputeReleaseVersionrc = rc
@@ -600,7 +602,9 @@ pipeline {
 						}
 						else {
 							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${Packagerc}")
+							autoCancelled == true
 						}
+						autoCancelled == true
 					}			
 				}
 		}
