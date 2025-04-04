@@ -586,8 +586,9 @@ pipeline {
 						println("${PipelineName}[INFO]: *******  runCommand DONE *******: ${outRc}")
 						//ComputeReleaseVersionrc = outRc
 
-						if (ComputeReleaseVersionrc == 0) {
-							println("${PipelineName}[INFO]: Compute Release Version successfully")
+						if (outRc == "0") {
+							export releaseVersion=`echo ${outText} | awk '/version:/ { print $NF }'`
+							println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
 							
 							autoCancelled == true
 
