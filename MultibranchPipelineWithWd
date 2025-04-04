@@ -568,6 +568,7 @@ pipeline {
 					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
 					//MsgHdr = "<strong>Packaging Step:</strong>"				
 					//def outText = ""
+					//def outRc   = 0 
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
@@ -579,11 +580,11 @@ pipeline {
 						ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
-						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
+						def (outText, outRc) = runCommand(ComputeReleaseVersionCmd)
 						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}", returnStatus: true)
 						//outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
-						println("${PipelineName}[INFO]: *******  runCommand DONE *******: ${rc}")
-						ComputeReleaseVersionrc = $rc
+						println("${PipelineName}[INFO]: *******  runCommand DONE *******: ${outRc}")
+						//ComputeReleaseVersionrc = outRc
 
 						if (ComputeReleaseVersionrc == 0) {
 							println("${PipelineName}[INFO]: Compute Release Version successfully")
