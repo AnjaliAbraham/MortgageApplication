@@ -566,8 +566,7 @@ pipeline {
 					println("${PipelineName}[INFO]: Packaging Starting.")
 					println("${PipelineName}[INFO]: Pipeline Type = ${PipelineType}")
 					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
-					MsgHdr = "<strong>Packaging Step:</strong>"
-
+					//MsgHdr = "<strong>Packaging Step:</strong>"				
 					def outText = ""
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
@@ -577,7 +576,7 @@ pipeline {
 						println("${PipelineName}[INFO]: Compute the next release version.")
 						println("${PipelineName}[INFO]: Workspace = ${WORKSPACE} AppName = ${AppName}")
 						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
-						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
+						ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						//def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
