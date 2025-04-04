@@ -582,10 +582,11 @@ pipeline {
 						def (outText, rc) = runCommand(ComputeReleaseVersionCmd)
 						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}", returnStatus: true)
 						//outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
-						ComputeReleaseVersionrc = rc
+						println("${PipelineName}[INFO]: *******  runCommand DONE *******: ${rc}")
+						ComputeReleaseVersionrc = $rc
 
 						if (ComputeReleaseVersionrc == 0) {
-							println("${PipelineName}[INFO]: Compute Release Version successfully : ${outText}")
+							println("${PipelineName}[INFO]: Compute Release Version successfully")
 							
 							autoCancelled == true
 
