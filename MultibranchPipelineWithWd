@@ -587,8 +587,15 @@ pipeline {
 						//ComputeReleaseVersionrc = outRc
 
 						if (outRc == "0") {
-							export releaseVersion=`echo ${outText} | awk '/version:/ { print $NF }'`
-							println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
+							def version = searchLogOutput("version: \".*\"", outText)
+							if (version){
+                                println("${PipelineName}[INFO]: ${version}")
+                                releaseVersion = version.substring(10,version.length()-1)
+								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
+                                //println(Packageversion)
+                            } else {
+                                println("${PipelineName}[ERROR]: Computing release version failed. No version specified.")
+                            }
 							
 							autoCancelled == true
 
