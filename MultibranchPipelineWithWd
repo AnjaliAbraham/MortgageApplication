@@ -586,7 +586,7 @@ pipeline {
 						println("${PipelineName}[INFO]: *******  runCommand DONE *******: ${outRc}")
 						//ComputeReleaseVersionrc = outRc
 
-						if (outRc == "0") {
+						if (outRc == 0) {
 							def version = searchLogOutput("version: \".*\"", outText)
 							if (version){
                                 println("${PipelineName}[INFO]: ${version}")
