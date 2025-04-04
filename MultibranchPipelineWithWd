@@ -588,7 +588,7 @@ pipeline {
 
 						if (outRc == 0) {
 							//println("${PipelineName}[INFO]: Start Search: ${outText}")
-							def version = searchLogOutput("version: \".*\"", outText)
+							def version = searchLogOutput("version: .*", outText)
 							if (version){
                                 println("${PipelineName}[INFO]: ${version}")
                                 releaseVersion = version.substring(10,version.length()-1)
