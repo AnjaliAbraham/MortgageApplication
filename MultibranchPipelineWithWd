@@ -567,7 +567,7 @@ pipeline {
 					println("${PipelineName}[INFO]: Pipeline Type = ${PipelineType}")
 					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
 					//MsgHdr = "<strong>Packaging Step:</strong>"				
-					def outText = ""
+					//def outText = ""
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
