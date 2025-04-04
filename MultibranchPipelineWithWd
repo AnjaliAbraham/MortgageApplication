@@ -587,6 +587,7 @@ pipeline {
 						//ComputeReleaseVersionrc = outRc
 
 						if (outRc == 0) {
+							//println("${PipelineName}[INFO]: Start Search: ${outText}")
 							def version = searchLogOutput("version: \".*\"", outText)
 							if (version){
                                 println("${PipelineName}[INFO]: ${version}")
@@ -752,16 +753,16 @@ pipeline {
  */
 
 @NonCPS
-def searchLogOutput(String regexPattern, String logFileContent){
-    //println("******* Start searchLogOutput *******: ${regexPattern} and ${logFileContent}")
+def searchLogOutput(String regexPattern, String logContent){
+    println("******* Start searchLogOutput *******: ${regexPattern} and ${logContent}")
 	pattern = java.util.regex.Pattern.compile(regexPattern)
-	def pMatcher = pattern.matcher(logFileContent)
+	def pMatcher = pattern.matcher(logContent)
 	if (pMatcher.find()) {
 		def result = "${pMatcher.group()}"
-        //println("Results == ${result}")
+        println("Results == ${result}")
 		return result
 	} else {
-		//println("Not found!!!!!!!")
+		println("Not found!!!!!!!")
         return null
 	}
 }
