@@ -577,7 +577,8 @@ pipeline {
 						println("${PipelineName}[INFO]: Compute the next release version.")
 						println("${PipelineName}[INFO]: Workspace = ${WORKSPACE} AppName = ${AppName}")
 						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
-						ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
+						//ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						def (outText, outRc) = runCommand(ComputeReleaseVersionCmd)
