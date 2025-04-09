@@ -596,7 +596,8 @@ pipeline {
 
 								// Start packageBuildOutputs.sh command
 								println("${PipelineName}[INFO]: Packaging starts")
-								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
+								//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
+								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r ${releaseVersion} -i ${BuildNumber}"
 								println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
 
 								Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
