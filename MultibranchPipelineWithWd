@@ -596,7 +596,7 @@ pipeline {
 
 								// Start packageBuildOutputs.sh command
 								println("${PipelineName}[INFO]: Packaging starts")
-								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i {}"
+								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
 								println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
 
 								Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
@@ -756,7 +756,7 @@ pipeline {
 
 @NonCPS
 def searchLogOutput(String regexPattern, String logContent){
-    println("******* Start searchLogOutput *******: ${regexPattern} and ${logContent}")
+    //println("[DEBUG]: Start searchLogOutput = ${regexPattern} and ${logContent}")
 	pattern = java.util.regex.Pattern.compile(regexPattern)
 	def pMatcher = pattern.matcher(logContent)
 	if (pMatcher.find()) {
@@ -764,7 +764,7 @@ def searchLogOutput(String regexPattern, String logContent){
         println("Results == ${result}")
 		return result
 	} else {
-		println("Not found!!!!!!!")
+		println("[INFO]: Failed to search for ${regexPattern}")
         return null
 	}
 }
@@ -772,7 +772,7 @@ def searchLogOutput(String regexPattern, String logContent){
 def runCommand(String cmd) {
     def stdout
     def rc = 0
-    println("******* Start runCommand *******")
+    //println("[DEBUG]: Start runCommand: ${cmd}")
 	try {
         stdout = sh(script: cmd, returnStdout: true)
         echo stdout
