@@ -573,11 +573,12 @@ pipeline {
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
+					// Compute the version of the next release for a release pipeline
 					if (PipelineType == "build") {
 						println("${PipelineName}[INFO]: Compute the next release version.")
 						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
 						//ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
-						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r patch"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						def (outText, outRc) = runCommand(ComputeReleaseVersionCmd)
@@ -597,7 +598,7 @@ pipeline {
 								// Start packageBuildOutputs.sh command
 								println("${PipelineName}[INFO]: Packaging starts")
 								//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
-								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b main -p build -r ${releaseVersion} -i ${BuildNumber}"
+								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r ${releaseVersion} -i ${BuildNumber}"
 								println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
 
 								Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
