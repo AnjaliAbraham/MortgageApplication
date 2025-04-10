@@ -584,11 +584,11 @@ pipeline {
 						// Start packageBuildOutputs.sh command
 						println("${PipelineName}[INFO]: packageBuildOutput.sh starts")
 						if (releaseVersion == "") {
-							println("${PipelineName}[DEBUG]: Upload to artifact repository without release version option.")
+							println("${PipelineName}[DEBUG]: Building build output without release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
 						else {
-							println("${PipelineName}[DEBUG]: Upload to artifact repository with release version option.")
+							println("${PipelineName}[DEBUG]: Building build output with release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
 						}
 						
