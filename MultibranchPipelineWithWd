@@ -636,7 +636,9 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
-					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
+					def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
+
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${releaseVersion} -I ${BuildNumber} -c ${WdConfigFile}"
 
                     /*if (ArtifactoryUpload == true) {
                         def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
