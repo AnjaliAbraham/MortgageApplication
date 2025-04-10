@@ -598,14 +598,15 @@ pipeline {
 						Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
 						if (Packagerc == 0) {
 							println("${PipelineName}[INFO]: Packaging job passed.")
+							autoCancelled == false
 						}
 						else {
 							println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
 							autoCancelled == true
 						}
-						autoCancelled == true
+						//autoCancelled == true
 					}
-					autoCancelled == true			
+					//autoCancelled == true			
 				}
 		}
 		post {
