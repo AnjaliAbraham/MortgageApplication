@@ -302,6 +302,7 @@ pipeline {
 						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
                         DeployOutputDir = "${BuildDir}/deployPkgDir"
+						DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
 						
 						//PackageName		= "${AppName}.build-${BuildNumber}"
 						
@@ -698,7 +699,7 @@ pipeline {
 			post {
 				always {
 					// Pick up files created by the deployment.
-					 dir ("${DeployOutputDir}/deploy/evidences") {
+					 dir ("${DeployEvidencesDir}") {
 					 	archiveArtifacts allowEmptyArchive: true,
 					 		artifacts: '*.yml,*.yaml',
 					 		excludes: '*clist',
