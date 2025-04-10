@@ -179,6 +179,7 @@ def ArtifactoryURL            = ""
 def WdDeployCmd		          = ""		   // Wazi Deploy Deploy Command.
 def WDDeployrc		      	  = 0		   // Wazi Deploy Return Code.
 def DeployOutputDir	      	  = ""         // Wazi Deploy Output Directory.
+def DeployEvidencesDir		  = ""		   // Wazi Deploy Evidences Directory.
 
 def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
