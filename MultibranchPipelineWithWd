@@ -151,6 +151,7 @@ def WdEnvFileIntegration       = "${WdConfigDir}/EOLEB7-MortgageApplication-Inte
 //def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_github_index/"
 
 // Internal Constants and Variables
+// Build stage
 def BuildCmd                  = ""         // DBB Build Command.
 def Buildrc                   = 0          // DBB Build Command Return Code.
 def BuildOutputList           = ""         // List of timestamped directories under Jenkins Build Directory.
@@ -158,6 +159,7 @@ def BuildOutputDir            = ""         // DBB Build Output Directory (Discov
 def BuildFile                 = ""         // Will contain the contents of the DBB buildFile.txt.
 def BuildHasFiles             = true       // DBB buildFile.txt indicates changed files.
 
+// Packaging stage
 def ComputeReleaseVersionCmd  = ""		   // Compute Release Version Command.
 def ComputeReleaseVersionrc   = 0		   // Compute Release Version Return Code.
 def PackageCmd                = ""         // Packaging Command.
@@ -167,12 +169,12 @@ def PackageOutputDir          = ""         // Temporary Directory for Packaging
 def PackageVersion			  = ""		   // Package Version when deploy through Wazi Deploy.
 def WdManifest                = ""         // Wazi Deploy Manifest File
 
-//def UcdDeployCmd            = ""         // UCD Deploy Command.
-//def UcdDeployrc             = 0          // UCD Deploy Command Return Code.
-
+// Deployment plan generation stage
 def WdGenDeployPlanCmd	      = ""		   // Generate Deployment Plan Command.
 def WdGenDeployPlanrc	      = 0		   // Generate Deployment Plan Return Code.
 def ArtifactoryURL            = ""
+
+// Deployment stage
 def WdDeployCmd		          = ""		   // Wazi Deploy Deploy Command.
 def WDDeployrc		      	  = 0		   // Wazi Deploy Return Code.
 def DeployOutputDir	      	  = ""         // Wazi Deploy Output Directory.
@@ -294,12 +296,9 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						// ucdDoPackaging  = true  // Perform the Packaging through UCD.
-						//ucdDoDeployment = true  // Perform the Deployment through UCD.
-
-						//ucdVersionName = "${ucdVersionName}-Main-${PipelineTypeUpper}" // Package Version Name Prefix.
 
 						WdDoPackaging   = true  // Perform the Packaging.
+						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
                         DeployOutputDir = "${BuildDir}/deployPkgDir"
 						
@@ -313,12 +312,9 @@ pipeline {
 
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						//ucdDoPackaging  = true  // Perform the Packaging.
-						//ucdDoDeployment = false // Do Not Perform the Deployment through UCD. Up to the developer to install it.
-
-						//ucdVersionName = "${ucdVersionName}-${AppBranch}".replaceAll("/",".") // Prelimenary Package Version Name Prefix.
 
 						WdDoPackaging   = true  // Perform the Packaging.
+						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
 						//PackageName		= "${AppName}.build-${BuildNumber}"
@@ -331,12 +327,9 @@ pipeline {
 						
 						dbbDoBuild      = true  // Perform DBB Build.
 						sonarQubeDoScan = true  // Perform Sonar scan.
-						//ucdDoPackaging  = true  // Perform the Packaging.
-						//ucdDoDeployment = false // Do Not Perform the Deployment. Up to the developer to install it.
-
-						//ucdVersionName = "${ucdVersionName}-${AppBranch}-${BuildNumber}".replaceAll("/",".")
 
 						WdDoPackaging   = true  // Perform the Packaging.
+						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
 						//PackageName		= "${AppName}.build-${BuildNumber}"
@@ -349,8 +342,6 @@ pipeline {
 						dbbDoBuild          = true
 						// Skip any subsequent steps
 						sonarQubeDoScan     = false
-						//ucdDoPackaging    = false
-						//ucdDoDeployment   = false
 						WdDoPackaging       = false
 						WdDoDeployment  	= false
 					}
@@ -360,8 +351,6 @@ pipeline {
 						autoCancelled       = true
 						dbbDoBuild          = false
 						sonarQubeDoScan     = false
-						//ucdDoPackaging    = false
-						//ucdDoDeployment   = false
 						WdDoPackaging       = false
 						WdDoDeployment  	= false
 					}
@@ -407,19 +396,6 @@ pipeline {
 					println("*   Anaylsis/SonarQube")
 					println("*     sonarQubeConnection     : ${sonarQubeConnection}")
 					println("*     sonarQubeDoScan         : ${sonarQubeDoScan}")
-					//println("*")										
-					//println("*   Packaging/UCD")
-					//println("*     ucdDoPackaging          : ${ucdDoPackaging}")
-					//println("*     ucdApplication          : ${ucdApplication}")
-					//println("*     ucdComponent            : ${ucdComponent}")
-					//println("*     ucdVersionName          : ${ucdVersionName}")
-					//println("*     ucdBuzToolLogName       : ${ucdBuzToolLogName}")
-					//println("*")
-					//println("*   Deployment/UCD")
-					//println("*     ucdDoDeployment         : ${ucdDoDeployment}")
-					//println("*     ucdApplicationProcess   : ${ucdApplicationProcess}")
-					//println("*     ucdEnvironemnt          : ${ucdEnvironment}")
-					//println("*     ucdDeploymentLogName    : ${ucdDeploymentLogName}")
 					println("*")										
 					println("*   Packaging")
 					println("*     WdDoPackaging           : ${WdDoPackaging}")
@@ -430,9 +406,6 @@ pipeline {
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
                     println("*     Artifactory Upload      : ${ArtifactoryUpload}")
-                    //if (ArtifactoryUpload) {
-                    //println("*     ArtifactoryURL          : ${ArtifactoryURL}")
-                    //}
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -573,56 +546,55 @@ pipeline {
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
-					// Compute the version of the next release for a release pipeline
-					if (PipelineType == "build") {
-						println("${PipelineName}[INFO]: Compute the next release version.")
-						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
+					// For a release pipeline, compute the version of the next release
+					if (PipelineType == "release") {
+						println("${PipelineName}[INFO]: Start compute the next release version.")
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
 						//ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
-						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r patch"
+						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r patch"
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						def (outText, outRc) = runCommand(ComputeReleaseVersionCmd)
-						//ComputeReleaseVersionrc = sh(script: "${ComputeReleaseVersionCmd}", returnStatus: true)
-						//outText = sh(script: "${ComputeReleaseVersionCmd}" , returnStdout: true)
 						//println("${PipelineName}[DEBUG]: *******  runCommand DONE *******: ${outRc}")
-						//ComputeReleaseVersionrc = outRc
-
+						
 						if (outRc == 0) {
-							//println("${PipelineName}[INFO]: Start Search: ${outText}")
+							//println("${PipelineName}[DEBUG]: Start Search: ${outText}")
 							def version = searchLogOutput("version: .*", outText)
 							if (version){
                                 //println("${PipelineName}[DEBUG]: ${version}")
                                 releaseVersion = version.substring(9,version.length())
 								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
-
-								// Start packageBuildOutputs.sh command
-								println("${PipelineName}[INFO]: Packaging starts")
-								//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
-								PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r ${releaseVersion} -i ${BuildNumber}"
-								println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
-
-								Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
-								if (Packagerc == 0) {
-									println("${PipelineName}[INFO]: Packaging job passed.")
-								}
-								else {
-									println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
-									autoCancelled == true
-								}
-
                             } else {
                                 println("${PipelineName}[ERROR]: Computing release version failed. No version specified.")
 								autoCancelled == true
                             }
-
-							autoCancelled == true
+							//autoCancelled == true
 						}
 						else {
 							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${ComputeReleaseVersionrc}")
 							autoCancelled == true
 						}
-						autoCancelled == true
-					}			
+						//autoCancelled == true
+					}
+
+					// Start packaging when compute the next release version successfully or not a release pipeline
+					if (autoCancelled == false) {
+						// Start packageBuildOutputs.sh command
+						println("${PipelineName}[INFO]: Packaging starts")
+						PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
+						//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r ${releaseVersion} -i ${BuildNumber}"
+						println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
+
+						Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
+						if (Packagerc == 0) {
+							println("${PipelineName}[INFO]: Packaging job passed.")
+						}
+						else {
+							println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
+							autoCancelled == true
+						}
+					}
+					autoCancelled == true			
 				}
 		}
 		post {
@@ -646,17 +618,18 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
 
-                    if (ArtifactoryUpload == true) {
+                    /*if (ArtifactoryUpload == true) {
                         def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
                         def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
 
                         println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
                         println("${PipelineName}[INFO]: Wazi Deploy Configuration File: ${WdConfigFile}")
-                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL} -c ${WdConfigFile}} "
+                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL} -c ${WdConfigFile}}"
 					} else {
                         WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
-                    }
+                    }*/
 
                     WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
@@ -665,7 +638,7 @@ pipeline {
 					}
 					else {
 						println("${PipelineName}[ERROR]: Generate deployment plan job failed. Exit code: ${Packagerc}")
-						WdDoDeployment = false
+						autoCancelled == true
 					}			
 				}
 			}
