@@ -547,6 +547,8 @@ pipeline {
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
+					AppBranch = "main"
+
 					// For a release pipeline, compute the version of the next release
 					if (PipelineType == "release") {
 						println("${PipelineName}[INFO]: Start compute the next release version.")
