@@ -547,8 +547,11 @@ pipeline {
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
+					//SET FOR TESTING ONLY
 					AppBranch = "main"
 					PipelineType = "release"
+					ReleaseType = "minor"
+					WdDoDeployment = true
 
 					// For a release pipeline, compute the version of the next release
 					if (PipelineType == "release") {
