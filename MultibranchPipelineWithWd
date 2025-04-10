@@ -582,14 +582,14 @@ pipeline {
 					// Start packaging when compute the next release version successfully or not a release pipeline
 					if (autoCancelled == false) {
 						// Start packageBuildOutputs.sh command
-						println("${PipelineName}[INFO]: Packaging starts")
+						println("${PipelineName}[INFO]: packageBuildOutput.sh starts")
 						if (releaseVersion == "") {
 							println("${PipelineName}[DEBUG]: Upload to artifact repository without release version option.")
-							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -I ${BuildNumber}"
+							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
 						else {
 							println("${PipelineName}[DEBUG]: Upload to artifact repository with release version option.")
-							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
+							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
 						}
 						
 						//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r ${releaseVersion} -i ${BuildNumber}"
