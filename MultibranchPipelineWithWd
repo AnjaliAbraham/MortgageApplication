@@ -550,7 +550,7 @@ pipeline {
                     WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
 					//SET FOR TESTING ONLY
-					AppBranch = "main"
+					AppBranch = "release/rel-1.6.0"
 					PipelineType = "release"
 					ReleaseType = "minor"
 					WdDoDeployment = true
@@ -620,7 +620,7 @@ pipeline {
 		post {
 				always {
 					// Pick up files created by the packaging.
-					 dir ("${BuildOutputDir}") {
+					 dir ("${PackageOutputDir}") {
 					 	archiveArtifacts allowEmptyArchive: true,
 					 		artifacts: '*.log,*.json,*.html,*.txt',
 					 		excludes: '*clist',
