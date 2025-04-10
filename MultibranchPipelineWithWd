@@ -662,6 +662,7 @@ pipeline {
 						println("${PipelineName}[ERROR]: Generate deployment plan job failed. Exit code: ${Packagerc}")
 						autoCancelled == true
 					}
+					DeployOutputDir = "${WORKSPACE}/deployPkgDir"
 					println("${PipelineName}[DEBUG]: DeployOutputDir = ${DeployOutputDir}")			
 				}
 			}
@@ -696,6 +697,7 @@ pipeline {
 					else {
 						println("${PipelineName}[ERROR]: Deploy to integration job failed. Exit code: ${Packagerc}")
 					}
+					DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
 					println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")			
 				}
 			}
