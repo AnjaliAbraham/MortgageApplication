@@ -300,13 +300,13 @@ pipeline {
 						sonarQubeDoScan = true  // Perform Sonar scan.
 
 						WdDoPackaging   = true  // Perform the Packaging.
-						if (PipelineType == "release") {
-							WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
+						if (PipelineType == "release") { // Perform the Deployment through Wazi Deploy for a release pipeline.
+							WdDoDeployment  = true 
                         	DeployOutputDir = "${BuildDir}/deployPkgDir"
 							DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
 						}
-						else {
-							WdDoDeployment  = false
+						else { //Do not perform the deployment if this is a build or preview pipeline.
+							WdDoDeployment  = false 
 						}
 						
 						//PackageName		= "${AppName}.build-${BuildNumber}"
