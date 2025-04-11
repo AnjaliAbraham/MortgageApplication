@@ -300,10 +300,14 @@ pipeline {
 						sonarQubeDoScan = true  // Perform Sonar scan.
 
 						WdDoPackaging   = true  // Perform the Packaging.
-						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
-						WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
-                        DeployOutputDir = "${BuildDir}/deployPkgDir"
-						DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
+						if (PipelineType == "release") {
+							WdDoDeployment  = true  // Perform the Deployment through Wazi Deploy.
+                        	DeployOutputDir = "${BuildDir}/deployPkgDir"
+							DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
+						}
+						else {
+							WdDoDeployment  = false
+						}
 						
 						//PackageName		= "${AppName}.build-${BuildNumber}"
 						
@@ -317,7 +321,6 @@ pipeline {
 						sonarQubeDoScan = true  // Perform Sonar scan.
 
 						WdDoPackaging   = true  // Perform the Packaging.
-						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
 						BranchOkay = true
@@ -330,7 +333,6 @@ pipeline {
 						sonarQubeDoScan = true  // Perform Sonar scan.
 
 						WdDoPackaging   = true  // Perform the Packaging.
-						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
 						BranchOkay = true
@@ -719,7 +721,8 @@ pipeline {
 				}
 			}
 		} // End: stage('Deployment-INT')
-/*		stage ('Workspace Cleanup') {
+
+		stage ('Workspace Cleanup') {
 			when {
 				expression { return (autoCancelled == false) }
 			}
@@ -752,7 +755,7 @@ pipeline {
 				}
 			}
 
-		} // End: stage ('Final Cleanup') */
+		} // End: stage ('Final Cleanup')
 	} // End: stages
 
 } // End: pipeline
