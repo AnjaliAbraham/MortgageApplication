@@ -232,13 +232,7 @@ pipeline {
 								description: 'Enable pipeline logging',
 								defaultValue: 'no',
 								name: 'PipelineVerboseLogging'
-							),
-                            choice(
-                                choices : ["no", "yes"],
-								description: 'Enable Artifactory Upload',
-								defaultValue: 'no',
-								name: 'ArtifactoryUpload'
-                            )
+							)
 						])
 					])
 
@@ -305,7 +299,7 @@ pipeline {
                         	DeployOutputDir = "${BuildDir}/deployPkgDir"
 							DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
 						}
-						else { //Do not perform the deployment if this is a build or preview pipeline.
+						else { //Do not perform the deployment if this is a build pipeline.
 							WdDoDeployment  = false 
 						}
 						
@@ -550,7 +544,7 @@ pipeline {
 					// For a release pipeline, compute the version of the next release
 					if (PipelineType == "release") {
 						println("${PipelineName}[INFO]: Start compute the next release version.")
-						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
+						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -r ${ReleaseType}"
 						
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
