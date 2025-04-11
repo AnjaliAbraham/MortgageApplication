@@ -502,9 +502,6 @@ pipeline {
 							Msg = "Build resulted in a return code=${Buildrc}. Refer to Jenkins Console Output Log."
 							println("${PipelineName}[WARN]: ${Msg}")
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
-						
-							//ucdDoPackaging  = false // Do not package if nothing was built.
-							//ucdDoDeployment = false // Do not deploy is nothing was built.
 							WdDoPackaging  = false // Do not package if nothing was built.
 							WdDoDeployment = false // Do not deploy is nothing was built.
 
@@ -540,27 +537,24 @@ pipeline {
 		steps {
 				script {
 					println("${PipelineName}[INFO]: Packaging Starting.")
-					println("${PipelineName}[INFO]: Pipeline Type = ${PipelineType}")
-					println("${PipelineName}[INFO]: Release Type = ${ReleaseType}")
-					//MsgHdr = "<strong>Packaging Step:</strong>"				
-					//def outText = ""
-					//def outRc   = 0 
+					//println("${PipelineName}[DEBUG]: Pipeline Type = ${PipelineType}")
+					//println("${PipelineName}[DEBUG]: Release Type = ${ReleaseType}")
+					MsgHdr = "<strong>Packaging Step:</strong>"				
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
-                    WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
+                    //WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
 					//SET FOR TESTING ONLY
-					AppBranch = "release/rel-1.6.0"
-					PipelineType = "release"
-					ReleaseType = "minor"
-					WdDoDeployment = true
+					//AppBranch = "release/rel-1.6.0"
+					//PipelineType = "release"
+					//ReleaseType = "minor"
+					//WdDoDeployment = true
 
 					// For a release pipeline, compute the version of the next release
 					if (PipelineType == "release") {
 						println("${PipelineName}[INFO]: Start compute the next release version.")
 						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseType}"
-						//ComputeReleaseVersionCmd = "/var/jenkins/dbb/Templates/Common-Backend-Scripts/computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b main -p release -r minor"
-						//ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r patch"
+						
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
 						
 						def (outText, outRc) = runCommand(ComputeReleaseVersionCmd)
@@ -574,33 +568,35 @@ pipeline {
                                 releaseVersion = version.substring(9,version.length())
 								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
                             } else {
-                                println("${PipelineName}[ERROR]: Computing release version failed. No version specified.")
+                                Msg = "Computing release version failed. No version specified. Refer to Jenkins Console Output Log."
+								println("${PipelineName}[WARN]: ${Msg}")
+								createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 								autoCancelled == true
                             }
-							//autoCancelled == true
 						}
 						else {
-							println("${PipelineName}[ERROR]: Computing release version failed. Exit code: ${ComputeReleaseVersionrc}")
+							Msg = "Computing release version failed. Exit code: ${ComputeReleaseVersionrc}. Refer to Jenkins Console Output Log."
+							println("${PipelineName}[WARN]: ${Msg}")
+							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 							autoCancelled == true
 						}
-						println("${PipelineName}[DEBUG]: Do not compute the next release version for non-release pipeline.")
+						//println("${PipelineName}[DEBUG]: Do not compute the next release version for non-release pipeline.")
 						autoCancelled == false
 					}
 
 					// Start packaging when compute the next release version successfully or not a release pipeline
 					if (autoCancelled == false) {
 						// Start packageBuildOutputs.sh command
-						println("${PipelineName}[INFO]: packageBuildOutput.sh starts")
+						println("${PipelineName}[INFO]: Run packageBuildOutput.sh")
 						if (releaseVersion == "") {
-							println("${PipelineName}[DEBUG]: Building build output without release version option.")
+							//println("${PipelineName}[DEBUG]: Building build output without release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
 						else {
-							println("${PipelineName}[DEBUG]: Building build output with release version option.")
+							//println("${PipelineName}[DEBUG]: Building build output with release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
 						}
 						
-						//PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b release/rel-1.6.0 -p release -r ${releaseVersion} -i ${BuildNumber}"
 						println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
 
 						Packagerc = sh(script: "${PackageCmd}" , returnStatus: true)
@@ -609,12 +605,19 @@ pipeline {
 							autoCancelled == false
 						}
 						else {
-							println("${PipelineName}[ERROR]: Packaging job failed. Exit code: ${Packagerc}")
+							Msg = "Packaging job failed. Exit code: ${Packagerc}. Refer to Jenkins Console Output Log."
+							println("${PipelineName}[WARN]: ${Msg}")
+							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 							autoCancelled == true
 						}
 						//autoCancelled == true
 					}
-					//autoCancelled == true			
+
+					if (autoCancelled == true) { // Mark Stage as Error		
+						catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+							sh "echo 'Packaging jab failed. Please check console output log.' && exit 8"
+						}
+					}	
 				}
 		}
 		post {
@@ -638,32 +641,33 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
+					MsgHdr = "<strong>Packaging Step:</strong>"	
+
+					// To overwrite the wdDeploymentArtifactoryConfig value in the pipelineBackend.config file. 
+					// Add -c ${WdConfigFile} option to the WdGenDeployPlanCmd to overwrite.
 					//def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
 
 					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
-
-                    /*if (ArtifactoryUpload == true) {
-                        def deployURL = "${ArtifactoryURL}/${AppBranch}/${PipelineType}/${PackageVersion}/${AppName}.tar"
-                        def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
-
-                        println("${PipelineName}[INFO]: Artifactory URL: ${deployURL}")
-                        println("${PipelineName}[INFO]: Wazi Deploy Configuration File: ${WdConfigFile}")
-                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${deployURL} -c ${WdConfigFile}}"
-					} else {
-                        WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -i ${AppName}.tar"
-                    }*/
 
                     WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
 					if (WdGenDeployPlanrc == 0) {
 						println("${PipelineName}[INFO]: Generate deployment plan job passed")
+						autoCancelled == false
 					}
 					else {
-						println("${PipelineName}[ERROR]: Generate deployment plan job failed. Exit code: ${Packagerc}")
-						autoCancelled == true
+						Msg = "Generate deployment plan job failed. Exit code: ${WdGenDeployPlanrc}. Refer to Jenkins Console Output Log."
+						println("${PipelineName}[WARN]: ${Msg}")
+						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
+						autoCancelled == true	
+						catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+							sh "echo 'Packaging jab failed. Please check console output log.' && exit ${WdGenDeployPlanrc}"
+						}
 					}
+
 					DeployOutputDir = "${WORKSPACE}/deployPkgDir"
-					println("${PipelineName}[DEBUG]: DeployOutputDir = ${DeployOutputDir}")			
+					//println("${PipelineName}[DEBUG]: DeployOutputDir = ${DeployOutputDir}")	
+
 				}
 			}
 			post {
@@ -678,6 +682,7 @@ pipeline {
 				}
 			}
 		} // End: stage('Generate Deployment Plan')
+
 		stage ('Deployment-INT') {
 			when {
 				expression { return ((WdDoDeployment == true) && (autoCancelled == false)) }
@@ -686,6 +691,7 @@ pipeline {
 				script {
 					
 					WdDeployCmd = 0
+					MsgHdr = "<strong>Packaging Step:</strong>"
 
 					WdDeployCmd = "wazideploy-deploy.sh -w ${WORKSPACE} -e ${WdEnvFileIntegration} -i ${AppName}.tar -l deploy/evidences/evidence.yaml"
 
@@ -695,7 +701,12 @@ pipeline {
 						println("${PipelineName}[INFO]: Deploy to integration job passed")
 					}
 					else {
-						println("${PipelineName}[ERROR]: Deploy to integration job failed. Exit code: ${Packagerc}")
+						Msg = "Deploy to integration job failed. Exit code: ${WdDeployrc}. Refer to Jenkins Console Output Log."
+						println("${PipelineName}[WARN]: ${Msg}")
+						createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
+						catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+							sh "echo 'Packaging jab failed. Please check console output log.' && exit ${WdDeployrc}"
+						}
 					}
 					DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
 					println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")			
