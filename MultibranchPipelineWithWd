@@ -320,8 +320,6 @@ pipeline {
 						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
 
-						//PackageName		= "${AppName}.build-${BuildNumber}"
-
 						BranchOkay = true
 					}
 
@@ -334,8 +332,6 @@ pipeline {
 						WdDoPackaging   = true  // Perform the Packaging.
 						ArtifactRepoUpload  = true // Perform upload to Artifact Repository
 						WdDoDeployment  = false  // Do not perform the Deployment through Wazi Deploy. Up to the developer to install it.
-
-						//PackageName		= "${AppName}.build-${BuildNumber}"
 
 						BranchOkay = true
 					}
@@ -402,7 +398,6 @@ pipeline {
 					println("*")										
 					println("*   Packaging")
 					println("*     WdDoPackaging           : ${WdDoPackaging}")
-					//println("*     PackageName             : ${PackageName}")
 					println("*")
 					println("*   Deployment/Wazi Deploy")
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
