@@ -295,12 +295,12 @@ pipeline {
 
 						WdDoPackaging   = true  // Perform the Packaging.
 						if (PipelineType == "release") { // Perform the Deployment through Wazi Deploy for a release pipeline.
-							WdDoDeployment  = true 
+							WdDoDeployment  = true
                         	DeployOutputDir = "${BuildDir}/deployPkgDir"
 							DeployEvidencesDir = "${DeployOutputDir}/deploy/evidences"
 						}
 						else { //Do not perform the deployment if this is a build pipeline.
-							WdDoDeployment  = false 
+							WdDoDeployment  = false
 						}
 						
 						//PackageName		= "${AppName}.build-${BuildNumber}"
@@ -553,10 +553,10 @@ pipeline {
 						
 						if (outRc == 0) {
 							//println("${PipelineName}[DEBUG]: Start Search: ${outText}")
-							def version = searchLogOutput("version: .*", outText)
+							def version = searchLogOutput("version: .*rc=0", outText)
 							if (version){
                                 //println("${PipelineName}[DEBUG]: ${version}")
-                                releaseVersion = version.substring(9,version.length())
+                                releaseVersion = version.substring(9,version.length()-4)
 								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
                             } else {
                                 Msg = "Computing release version failed. No version specified. Refer to Jenkins Console Output Log."
@@ -634,7 +634,7 @@ pipeline {
 					WdGenDeployPlanrc = 0
 					MsgHdr = "<strong>Packaging Step:</strong>"	
 
-					// To overwrite the wdDeploymentArtifactoryConfig value in the pipelineBackend.config file. 
+					// To overwrite the wdDeploymentArtifactoryConfig value in the pipelineBackend.config file.
 					// Add -c ${WdConfigFile} option to the WdGenDeployPlanCmd to overwrite.
 					//def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
 
