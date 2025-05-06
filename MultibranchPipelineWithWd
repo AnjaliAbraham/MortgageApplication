@@ -556,7 +556,7 @@ pipeline {
 							def version = searchLogOutput("version: .*rc=0", outText)
 							if (version){
                                 //println("${PipelineName}[DEBUG]: ${version}")
-                                releaseVersion = version.substring(9,version.length()-4)
+                                releaseVersion = version.substring(9,version.length()-5)
 								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
                             } else {
                                 Msg = "Computing release version failed. No version specified. Refer to Jenkins Console Output Log."
