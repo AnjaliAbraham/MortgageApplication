@@ -568,7 +568,7 @@ pipeline {
 					if (autoCancelled == false) {
 						// Start packageBuildOutputs.sh command
 						println("${PipelineName}[INFO]: Run packageBuildOutput.sh")
-						if (PipelineType == "release") {
+						if (PipelineType != "release") {
 							//println("${PipelineName}[DEBUG]: Building build output without release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
