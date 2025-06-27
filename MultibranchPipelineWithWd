@@ -133,10 +133,8 @@ def BranchOkay                = false
 //
 //		WdDoPackaging         - If true, perform the Packaging.
 // 		WdDoDeployment        - If true, perform the Deployment through Wazi Deploy.
-//     ArtifactoryUpload      - Upload to artifactory flag
 //
 def WdDoPackaging	           = true
-def ArtifactoryUpload          = false
 def Artifactory                = ""
 
 def WdDoDeployment	           = false
@@ -245,14 +243,6 @@ pipeline {
 					} else {
 						zAppBuildVerbose = ""
 						pipeverbose = false
-					}
-
-                    if (params.ArtifactoryUpload.equals("yes")){
-						Artifactory = "-u"
-						ArtifactoryUpload = true
-					} else {
-						Artifactory = ""
-						ArtifactoryUpload = false
 					}
 
 					PipelineType = params.PipelineType
@@ -399,7 +389,6 @@ pipeline {
 					println("*     WdDoDeployment      	   : ${WdDoDeployment}")
 					println("*     WdEnvFileIntegration    : ${WdEnvFileIntegration}")
 					println("*     DeployOutputDir    	   : ${DeployOutputDir}")
-                    println("*     Artifactory Upload      : ${ArtifactoryUpload}")
 					println("*")
 					println("*   General")
 					println("*     DefaultEncoding         : ${DefaultEncoding}")
@@ -579,7 +568,7 @@ pipeline {
 					if (autoCancelled == false) {
 						// Start packageBuildOutputs.sh command
 						println("${PipelineName}[INFO]: Run packageBuildOutput.sh")
-						if (releaseVersion == "") {
+						if (PipelineType == "release") {
 							//println("${PipelineName}[DEBUG]: Building build output without release version option.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
@@ -684,7 +673,7 @@ pipeline {
 					WdDeployCmd = 0
 					MsgHdr = "<strong>Packaging Step:</strong>"
 
-					WdDeployCmd = "wazideploy-deploy.sh -w ${WORKSPACE} -e ${WdEnvFileIntegration} -i ${AppName}.tar -l deploy/evidences/evidence.yaml"
+					WdDeployCmd = "wazideploy-deploy.sh -w ${WORKSPACE} -e ${WdEnvFileIntegration} -l deploy/evidences/evidence.yaml"
 
 					WdDeployrc = sh(script: "${WdDeployCmd}" , returnStatus: true)
 
@@ -765,11 +754,11 @@ def searchLogOutput(String regexPattern, String logContent){
 	def pMatcher = pattern.matcher(logContent)
 	if (pMatcher.find()) {
 		def result = "${pMatcher.group()}"
-        println("Results == ${result}")
+                //println("Results == ${result}")
 		return result
 	} else {
 		println("[INFO]: Failed to search for ${regexPattern}")
-        return null
+                return null
 	}
 }
 
