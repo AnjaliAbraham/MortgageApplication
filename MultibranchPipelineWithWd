@@ -619,6 +619,25 @@ pipeline {
 
 					if (WdDeployrc == 0) {
 						println("${PipelineName}[INFO]: Deploy to integration job passed")
+
+						DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
+						println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
+
+						def wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
+						println("${PipelineName}[DEBUG]: WdEvidencesDir = ${wdEvidencesDir}")
+
+						// Create evidence directory
+						cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
+						println("${PipelineName}[DEBUG]: Create evicence directory command: ${cmd}")
+						cmdRc = sh(script: "${cmd}" , returnStatus: true)
+
+						if (cmdRc == 0) {
+							println("${PipelineName}[DEBUG]: Create evidence directory successfully")
+						}
+						else {
+							println("${PipelineName}[DEBUG]: Create evidence directory failed")
+						}
+
 					}
 					else {
 						Msg = "Deploy to integration job failed. Exit code: ${WdDeployrc}. Refer to Jenkins Console Output Log."
@@ -628,41 +647,31 @@ pipeline {
 							sh "echo 'Packaging jab failed. Please check console output log.' && exit ${WdDeployrc}"
 						}
 					}
-					DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
-					println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
-
-					// Create evidence directory
-					if (WdDeployrc == 0) {
-						cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
-						
-						cmdRc = sh(script: "${cmd}" , returnStatus: true)
-					}
-
-					def wdEvidencesDir = ${wdEvidencesRoot}/${AppName}/integration
+					
 
 					// Copy evidence file
-					if (cmdRc == 0) {
-						cmd = "cp ${DeployEvidencesDir}/evidence.yaml ${wdEvidencesDir}/evidence-${BuildNumber}.yaml"
+					//if (cmdRc == 0) {
+					//	cmd = "cp ${DeployEvidencesDir}/evidence.yaml ${wdEvidencesDir}/evidence-${BuildNumber}.yaml"
 
-						cmdRc = sh(script: "${cmd}" , returnStatus: true)
-						println("${PipelineName}[INFO]: Persisted deployment evidence file at ${wdEvidencesDir}")
-					}
+					//	cmdRc = sh(script: "${cmd}" , returnStatus: true)
+					//	println("${PipelineName}[INFO]: Persisted deployment evidence file at ${wdEvidencesDir}")
+					//}
 
 					// Refresh index of all applications
-					if (cmdRc == 0) {
-						WdEvidenceCmd = "wazideploy-evidence --index ${wdEvidencesIndex} --dataFolder ${wdEvidencesRoot} i"
+					//if (cmdRc == 0) {
+					//	WdEvidenceCmd = "wazideploy-evidence --index ${wdEvidencesIndex} --dataFolder ${wdEvidencesRoot} i"
 
-						WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
-						println("${PipelineName}[INFO]: Refresh index of all applications at ${wdEvidencesIndex}")
-					}
+					//	WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
+					//	println("${PipelineName}[INFO]: Refresh index of all applications at ${wdEvidencesIndex}")
+					//}
 
 					// Error handling
-					if (WdEvidenceRc == 0) {
-						println("${PipelineName}[INFO]: Update Wazi Deploy index completed.")
-					}
-					else {
-						println("${PipelineName}[WARNING]: Update Wazi Deploy index failed.")
-					}			
+					//if (WdEvidenceRc == 0) {
+					//	println("${PipelineName}[INFO]: Update Wazi Deploy index completed.")
+					//}
+					//else {
+					//	println("${PipelineName}[WARNING]: Update Wazi Deploy index failed.")
+					//}			
 				}
 			}
 			post {
