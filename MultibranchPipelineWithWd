@@ -632,7 +632,7 @@ pipeline {
 						ShCmd = "mkdir -p ${wdEvidencesDir}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
 						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
-						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRC}")
+						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRc}")
 
 						if (ShCmdRc == 0) {
 							println("${PipelineName}[INFO]: Created evidence directory successfully: ${WdEvidencesDir}")
