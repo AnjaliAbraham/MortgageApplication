@@ -627,7 +627,9 @@ pipeline {
 						println("${PipelineName}[DEBUG]: WdEvidencesDir = ${wdEvidencesDir}")
 
 						// Create evidence directory
-						cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
+						//cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
+						sh 'pwd'
+						cmd = "mkdir -p ${wdEvidencesDir}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${cmd}")
 						cmdRc = sh(script: "${cmd}" , returnStatus: true)
 						println("${PipelineName}[DEBUG]: cmdRc: ${cmdRC}")
@@ -641,27 +643,27 @@ pipeline {
 						}
 
 						//Copy evidence file
-						if (cmdRc == 0) {
-							cmd = "cp ${DeployEvidencesDir}/evidence.yaml ${wdEvidencesDir}/evidence-${BuildNumber}.yaml"
-							println("${PipelineName}[DEBUG]: Copy evidence file command: ${cmd}")
-							cmdRc = sh(script: "${cmd}" , returnStatus: true)
-						}
+						//if (cmdRc == 0) {
+						//	cmd = "cp ${DeployEvidencesDir}/evidence.yaml ${wdEvidencesDir}/evidence-${BuildNumber}.yaml"
+						//	println("${PipelineName}[DEBUG]: Copy evidence file command: ${cmd}")
+						//	cmdRc = sh(script: "${cmd}" , returnStatus: true)
+						//}
 
 						// Refresh index of all applications
-						if (cmdRc == 0) {
-							println("${PipelineName}[INFO]: Persisted deployment evidence file successfully at ${wdEvidencesDir}")
-							WdEvidenceCmd = "wazideploy-evidence --index ${wdEvidencesIndex} --dataFolder ${wdEvidencesRoot} i"
-							WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
-							println("${PipelineName}[INFO]: Refresh index of all applications at ${wdEvidencesIndex}")
-						}
+						//if (cmdRc == 0) {
+						//	println("${PipelineName}[INFO]: Persisted deployment evidence file successfully at ${wdEvidencesDir}")
+						//	WdEvidenceCmd = "wazideploy-evidence --index ${wdEvidencesIndex} --dataFolder ${wdEvidencesRoot} i"
+						//	WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
+						//	println("${PipelineName}[INFO]: Refresh index of all applications at ${wdEvidencesIndex}")
+						//}
 
 						//Error handling
-						if (WdEvidenceRc == 0) {
-							println("${PipelineName}[INFO]: Update Wazi Deploy index completed.")
-						}
-						else {
-							println("${PipelineName}[WARNING]: Update Wazi Deploy index failed.")
-						}						
+						//if (WdEvidenceRc == 0) {
+						//	println("${PipelineName}[INFO]: Update Wazi Deploy index completed.")
+						//}
+						//else {
+						//	println("${PipelineName}[WARNING]: Update Wazi Deploy index failed.")
+						//}						
 					}
 					else {
 						Msg = "Deploy to integration job failed. Exit code: ${WdDeployrc}. Refer to Jenkins Console Output Log."
