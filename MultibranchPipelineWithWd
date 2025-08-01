@@ -135,7 +135,7 @@ def DefaultEncoding           = "IBM-1047" // Default Encoding.
 def Msg                       = ""         // Message String.
 def MsgHdr                    = ""         // HTML Header String ID for Jenkins Build Log.
 def cmd						  = ""		   // Shell command.
-def cmdRc					  = ""         // Retrun code from shell command.
+def cmdRc					  = 0          // Retrun code from shell command.
 def StartDateTime             = ""         // Pipeline Start Date/Time.
 
 // Okay, Let's Begin
