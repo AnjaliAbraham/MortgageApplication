@@ -630,6 +630,7 @@ pipeline {
 						cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${cmd}")
 						cmdRc = sh(script: "${cmd}" , returnStatus: true)
+						println("${PipelineName}[DEBUG]: cmdRc: ${cmdRC}")
 
 						if (cmdRc == 0) {
 							println("${PipelineName}[INFO]: Created evidence directory successfully: ${WdEvidencesDir}")
