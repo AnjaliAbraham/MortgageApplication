@@ -95,8 +95,8 @@ def WdDoDeployment	           = false
 def WdEnvFileIntegration       = "EOLEB7-MortgageApplication-Integration.yaml"
 
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
-def wdEvidencesRoot	           = "/var/work/wazi_deploy_evidences_jenkins/"
-def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_jenkins_index/"
+def wdEvidencesRoot	           = "/ZT01/var/work/wazi_deploy_evidences_jenkins/"
+def wdEvidencesIndex	       = "/ZT01/var/work/wazi_deploy_evidences_jenkins_index/"
 
 // Internal Constants and Variables
 // Build stage
