@@ -64,52 +64,6 @@ def dbbDoBuild                = true
 def sonarQubeConnection       = "zsonar1" // Configured SonarQube connection
 def sonarQubeDoScan           = true
 
-// UrbanCode Deploy Packaging
-//
-//   Variables that pertain to the Package stage using UrbanCode Deploy buztool and the Common Backend Script ucdPackaging.sh
-//
-//     ucdDoPackaging         - Internal Package Switch. Controls whether the packaging step should be executed.
-//     ucdApplication         - UCD Application.
-//                              Default - AppName
-//     ucdComponent           - UCD Component.
-//                              Default - AppName
-//
-//     ucdVersionName         - UCD Component Name Prefix. The Version Name will be updated later to contain
-//                              this prefix value, along with the name of the pipeline type and the
-//                              build number in the format of "ucdVersionName-pipelineType-buildnumber"
-//                              Default - AppName
-//     ucdDoPackaging         - If true, perform the Packaging.
-//     ucdDoDeployment        - If true, perform the Deployment.
-
-//     ucdBuzToolLogName      - File Name of the Packaging Log.
-//     ucdBuzToolLog          - Location of the Packaging Log. Path and name will be set later on based on
-//                              the DBB Workspace and Build Number.
-//     ucdDoDeployment        - Deployment Switch. Controls whether the deployment step should be executed.
-// *******************************************************************************************************
-// def ucdDoPackaging            = true                     // If true, perform Package Step.
-// def ucdApplication            = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
-// def ucdComponent              = "${AppName}2"            // This is an override to the DAT environment. This should ideally match the AppName property
-// def ucdVersionName            = "${AppName}"             // This is an override to the DAT environment. This should ideally match the AppName property
-// def ucdBuzToolLogName         = "buztool.log"            // Buztool Log Name.
-// def ucdBuzToolLog             = ""                       // Buztool Path and Log Name.
-// def baseLineReferenceFile     = ""
-
-// UrbanCode Deploy Request Deployment
-//
-//   Variables that pertain to the Deploy stage using UrbanCode Deploy and the Common Backend Script ucdDeploy.sh
-//
-//     ucdApplicationProcess  - UCD Application Process name to perform application deployment
-//     ucdEnvironment         - UCD Environment Name for which the pipeline will request a deployment
-//     ucdDeploymentLogName   - File Name of the UCD Deployment Log.
-//     ucdDeploymentLog       - Location of the UCD Deployment Log. Path and name will be set later on based on
-//                              the Jenkins build Workspace name.
-// *******************************************************************************************************
-// def ucdDoDeployment           = false                 // If true, perform Deployment Step.
-// def ucdApplicationProcess     = "appDeployment"
-// def ucdEnvironment            = "Integration-Test"
-// def ucdDeploymentLogName      = "ucd-deploy.log"      // Deployment Log Name.
-// def ucdDeploymentLog          = ""                    // Deployment Path and Log Name.
-
 // Jenkins
 //
 //   Variables that pertain to Jenkins.
@@ -138,15 +92,11 @@ def WdDoPackaging	           = true
 def Artifactory                = ""
 
 def WdDoDeployment	           = false
-def WdConfigDir		           = "/var/WaziDeploy/wazi-deploy-samples-0.10.0/wazi-deploy-sample/plum-samples/external-repos/environment-conf/python"
-def WdEnvFileIntegration       = "${WdConfigDir}/EOLEB7-MortgageApplication-Integration.yaml"
-//def WdEnvFileAcceptance      = "${WdConfigDir}/EOLEB7-MortgageApplication-Acceptance.yml"
-//def WdEnvFileProduction      = "${WdConfigDir}/EOLEB7-MortgageApplication-Production.yml"
-//
+def WdEnvFileIntegration       = "EOLEB7-MortgageApplication-Integration.yaml"
+
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
-//
-//def wdEvidencesRoot	       = "/var/work/wazi_deploy_evidences_github/"
-//def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_github_index/"
+def wdEvidencesRoot	           = "/var/work/wazi_deploy_evidences_github/"
+def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_github_index/"
 
 // Internal Constants and Variables
 // Build stage
@@ -160,10 +110,9 @@ def BuildHasFiles             = true       // DBB buildFile.txt indicates change
 // Packaging stage
 def ComputeReleaseVersionCmd  = ""		   // Compute Release Version Command.
 def ComputeReleaseVersionrc   = 0		   // Compute Release Version Return Code.
-def releaseVersion			  = ""		   // Next release version.
+def ReleaseVersion			  = ""		   // Next release version.
 def PackageCmd                = ""         // Packaging Command.
 def Packagerc                 = 0          // Packaging Command Return Code.
-//def PackageName			  = "" 		   // Package Name when deploy through Wazi Deploy.
 def PackageOutputDir          = ""         // Temporary Directory for Packaging
 def PackageVersion			  = ""		   // Package Version when deploy through Wazi Deploy.
 def WdManifest                = ""         // Wazi Deploy Manifest File
@@ -178,11 +127,15 @@ def WdDeployCmd		          = ""		   // Wazi Deploy Deploy Command.
 def WDDeployrc		      	  = 0		   // Wazi Deploy Return Code.
 def DeployOutputDir	      	  = ""         // Wazi Deploy Output Directory.
 def DeployEvidencesDir		  = ""		   // Wazi Deploy Evidences Directory.
+def WdEvidenceCmd			  = ""		   // Wazi Deploy Evidences Command.
+def WdEvidenceRc			  = 0		   // Wazi Deploy Evidences Return Code.
 
 def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
 def Msg                       = ""         // Message String.
 def MsgHdr                    = ""         // HTML Header String ID for Jenkins Build Log.
+def cmd						  = ""		   // Shell command.
+def cmdRc					  = ""         // Retrun code from shell command.
 def StartDateTime             = ""         // Pipeline Start Date/Time.
 
 // Okay, Let's Begin
@@ -222,7 +175,7 @@ pipeline {
 							choice(
 								choices : ["major", "minor", "patch"],
 								description: 'Please provide the release type for automated computing of tags',
-								defaultValue: 'patch',
+								defaultValue: 'minor',
 								name: 'ReleaseType'
 							),
 							choice(
@@ -473,8 +426,6 @@ pipeline {
 								Msg     = "Build resulted in no updated files."
 								println("${PipelineName}[WARN]: ${Msg}")
 								createSummary icon:"warning.svg", text: "${MsgHdr} ${Msg}"
-								//ucdDoPackaging  = false // Do not package if nothing was built.
-								//ucdDoDeployment = false // Do not deploy is nothing was built.
 								WdDoPackaging  = false // Do not package if nothing was built.
 								WdDoDeployment = false // Do not deploy is nothing was built.
 							}
@@ -522,17 +473,10 @@ pipeline {
 					MsgHdr = "<strong>Packaging Step:</strong>"				
 
                     PackageOutputDir = "${BuildDir}/logs/tempPackageDir"
-                    //WdManifest = "${PackageOutputDir}/wazideploy_manifest.yml"
 
-					//SET FOR TESTING ONLY
-					//AppBranch = "release/rel-1.6.0"
-					//PipelineType = "release"
-					//ReleaseType = "minor"
-					//WdDoDeployment = true
-
-					// For a release pipeline, compute the version of the next release
+					// Compute the next release verion for a release pipeline.
 					if (PipelineType == "release") {
-						println("${PipelineName}[INFO]: Start compute the next release version.")
+						println("${PipelineName}[INFO]: Start computing the next release version.")
 						ComputeReleaseVersionCmd = "computeReleaseVersion.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -r ${ReleaseType}"
 						
 						println("${PipelineName}[INFO]: Compute Release Version Command = ${ComputeReleaseVersionCmd}")
@@ -545,8 +489,8 @@ pipeline {
 							def version = searchLogOutput("version: .*rc=0", outText)
 							if (version){
                                 //println("${PipelineName}[DEBUG]: ${version}")
-                                releaseVersion = version.substring(9,version.length()-6)
-								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${releaseVersion}")
+                                ReleaseVersion = version.substring(9,version.length()-6)
+								println("${PipelineName}[INFO]: Compute Release Version successfully, Next Release = ${ReleaseVersion}")
                             } else {
                                 Msg = "Computing release version failed. No version specified. Refer to Jenkins Console Output Log."
 								println("${PipelineName}[WARN]: ${Msg}")
@@ -567,14 +511,13 @@ pipeline {
 					// Start packaging when compute the next release version successfully or not a release pipeline
 					if (autoCancelled == false) {
 						// Start packageBuildOutputs.sh command
-						println("${PipelineName}[INFO]: Run packageBuildOutput.sh")
 						if (PipelineType != "release") {
-							//println("${PipelineName}[DEBUG]: Building build output without release version option.")
+							println("${PipelineName}[INFO]: Start packaging for a build pipeline.")
 							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -i ${BuildNumber}"
 						}
 						else {
-							//println("${PipelineName}[DEBUG]: Building build output with release version option.")
-							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${releaseVersion} -i ${BuildNumber}"
+							println("${PipelineName}[INFO]: Start packaging for a release pipeline. Release version: ${ReleaseVersion}")
+							PackageCmd = "packageBuildOutputs.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -p ${PipelineType} -r ${ReleaseVersion} -i ${BuildNumber}"
 						}
 						
 						println("${PipelineName}[INFO]: Package Command = ${PackageCmd}")
@@ -590,7 +533,6 @@ pipeline {
 							createSummary icon:"error.svg", text: "${MsgHdr} ${Msg}"
 							autoCancelled == true
 						}
-						//autoCancelled == true
 					}
 
 					if (autoCancelled == true) { // Mark Stage as Error		
@@ -621,13 +563,11 @@ pipeline {
 				script {
 					
 					WdGenDeployPlanrc = 0
-					MsgHdr = "<strong>Packaging Step:</strong>"	
+					MsgHdr = "<strong>Generate Deployment Plan Step:</strong>"	
 
-					// To overwrite the wdDeploymentArtifactoryConfig value in the pipelineBackend.config file.
-					// Add -c ${WdConfigFile} option to the WdGenDeployPlanCmd to overwrite.
-					//def WdConfigFile = "/var/WaziDeploy/config/WaziDeploy-ConfigFile.yml"
-
-					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${releaseVersion} -I ${BuildNumber}"
+					// Generage deployment plan
+					println("${PipelineName}[INFO] Start generating the deployment plan for a release pipeline. Release version: ${ReleaseVersion}")
+					WdGenDeployPlanCmd = "wazideploy-generate.sh -w ${WORKSPACE} -a ${AppName} -b ${AppBranch} -P ${PipelineType} -R ${ReleaseVersion} -I ${BuildNumber}"
 
                     WdGenDeployPlanrc = sh(script: "${WdGenDeployPlanCmd}" , returnStatus: true)
 
@@ -671,7 +611,7 @@ pipeline {
 				script {
 					
 					WdDeployCmd = 0
-					MsgHdr = "<strong>Packaging Step:</strong>"
+					MsgHdr = "<strong>Deploy Integration Step:</strong>"
 
 					WdDeployCmd = "wazideploy-deploy.sh -w ${WORKSPACE} -e ${WdEnvFileIntegration} -l deploy/evidences/evidence.yaml"
 
@@ -689,7 +629,40 @@ pipeline {
 						}
 					}
 					DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
-					println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")			
+					println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
+
+					// Create evidence directory
+					if (WdDeployrc == 0) {
+						cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
+						
+						cmdRc = sh(script: "${cmd}" , returnStatus: true)
+					}
+
+					def wdEvidencesDir = ${wdEvidencesRoot}/${AppName}/integration
+
+					// Copy evidence file
+					if (cmdRc == 0) {
+						cmd = "cp ${DeployEvidencesDir}/evidence.yaml ${wdEvidencesDir}/evidence-${BuildNumber}.yaml"
+
+						cmdRc = sh(script: "${cmd}" , returnStatus: true)
+						println("${PipelineName}[INFO]: Persisted deployment evidence file at ${wdEvidencesDir}")
+					}
+
+					// Refresh index of all applications
+					if (cmdRc == 0) {
+						WdEvidenceCmd = "wazideploy-evidence --index ${wdEvidencesIndex} --dataFolder ${wdEvidencesRoot} i"
+
+						WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
+						println("${PipelineName}[INFO]: Refresh index of all applications at ${wdEvidencesIndex}")
+					}
+
+					// Error handling
+					if (WdEvidenceRc == 0) {
+						println("${PipelineName}[INFO]: Update Wazi Deploy index completed.")
+					}
+					else {
+						println("${PipelineName}[WARNING]: Update Wazi Deploy index failed.")
+					}			
 				}
 			}
 			post {
