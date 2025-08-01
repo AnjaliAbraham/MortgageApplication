@@ -134,8 +134,8 @@ def autoCancelled             = false      // Cancellation Flag.
 def DefaultEncoding           = "IBM-1047" // Default Encoding.
 def Msg                       = ""         // Message String.
 def MsgHdr                    = ""         // HTML Header String ID for Jenkins Build Log.
-def cmd						  = ""		   // Shell command.
-def cmdRc					  = 0          // Retrun code from shell command.
+def ShCmd					  = ""		   // Shell command.
+def ShCmdRc					  = 0          // Retrun code from shell command.
 def StartDateTime             = ""         // Pipeline Start Date/Time.
 
 // Okay, Let's Begin
@@ -628,13 +628,13 @@ pipeline {
 
 						// Create evidence directory
 						//cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
-						sh 'pwd'
-						cmd = "mkdir -p ${wdEvidencesDir}"
-						println("${PipelineName}[DEBUG]: Create evicence directory command: ${cmd}")
-						cmdRc = sh(script: "${cmd}" , returnStatus: true)
-						println("${PipelineName}[DEBUG]: cmdRc: ${cmdRC}")
+						//sh 'pwd'
+						ShCmd = "mkdir -p ${wdEvidencesDir}"
+						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
+						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
+						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRC}")
 
-						if (cmdRc == 0) {
+						if (ShCmdRc == 0) {
 							println("${PipelineName}[INFO]: Created evidence directory successfully: ${WdEvidencesDir}")
 							println("${PipelineName}[INFO]: Created evidence index directory successfully: ${WdEvidencesIndex}")
 						}
