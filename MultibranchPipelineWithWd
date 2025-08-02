@@ -631,7 +631,7 @@ pipeline {
 						//cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						//sh 'pwd'
 						
-						ShCmd = "mkdir -p ${wdEvidencesDir}"
+						ShCmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
 						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
 						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRc}")
