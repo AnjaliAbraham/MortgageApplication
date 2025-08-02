@@ -96,6 +96,7 @@ def WdEnvFileIntegration       = "EOLEB7-MortgageApplication-Integration.yaml"
 
 // Directories on the GitLab runner environment to persist Wazi Deploy Evidence files and to create an Wazi Deploy Index
 def wdEvidencesRoot	           = "/var/work/wazi_deploy_evidences_jenkins"
+def wdEvidencesDir 			   = ""
 def wdEvidencesIndex	       = "/var/work/wazi_deploy_evidences_jenkins_index"
 
 // Internal Constants and Variables
@@ -623,12 +624,12 @@ pipeline {
 						DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
 						println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
 
-						def wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
 						println("${PipelineName}[DEBUG]: WdEvidencesDir = ${wdEvidencesDir}")
 
 						// Create evidence directory
 						//cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						//sh 'pwd'
+						wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
 						ShCmd = "mkdir -p ${wdEvidencesDir}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
 						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
