@@ -622,6 +622,7 @@ pipeline {
 						println("${PipelineName}[INFO]: Deploy to integration job passed")
 
 						DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
+						wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
 						println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
 
 						println("${PipelineName}[DEBUG]: WdEvidencesDir = ${wdEvidencesDir}")
@@ -629,15 +630,15 @@ pipeline {
 						// Create evidence directory
 						//cmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						//sh 'pwd'
-						wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
+						
 						ShCmd = "mkdir -p ${wdEvidencesDir}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
 						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
 						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRc}")
 
 						if (ShCmdRc == 0) {
-							println("${PipelineName}[INFO]: Created evidence directory successfully: ${WdEvidencesDir}")
-							println("${PipelineName}[INFO]: Created evidence index directory successfully: ${WdEvidencesIndex}")
+							println("${PipelineName}[INFO]: Created evidence directory successfully: ${wdEvidencesDir}")
+							println("${PipelineName}[INFO]: Created evidence index directory successfully: ${wdEvidencesIndex}")
 						}
 						else {
 							println("${PipelineName}[DEBUG]: Create evidence directories failed")
