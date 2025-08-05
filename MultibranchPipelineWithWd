@@ -621,6 +621,18 @@ pipeline {
 					if (WdDeployrc == 0) {
 						println("${PipelineName}[INFO]: Deploy to integration job passed")
 
+						WdEvidenceCmd = "wazideploy-evidence.sh -w ${WORKSPACE} -l deploy/evidences/evidence.yaml -o deploy/deployment-report.html"
+						WdEvidenceRc = sh(script: "${WdEvidenceCmd}" , returnStatus: true)
+						println("${PipelineName}[DEBUG]: WdEvidenceRc: ${WdEvidenceRc}")
+
+						// Generate deployment evidence report
+						if (WdEvidenceRc == 0) {
+							println("${PipelineName}[INFO]: Generated deployment evidence report")
+						}
+						else {
+							println("${PipelineName}[ERROR]: Failed to generate deployment evidence report")
+						}
+						
 						DeployEvidencesDir = "${WORKSPACE}/deployPkgDir/deploy/evidences"
 						wdEvidencesDir = "${wdEvidencesRoot}/${AppName}/integration"
 						println("${PipelineName}[DEBUG]: DeployEvidencesDir = ${DeployEvidencesDir}")
@@ -631,7 +643,7 @@ pipeline {
 						ShCmd = "mkdir -p ${wdEvidencesDir} && mkdir -p ${wdEvidencesIndex}"
 						println("${PipelineName}[DEBUG]: Create evicence directory command: ${ShCmd}")
 						ShCmdRc = sh(script: "${ShCmd}" , returnStatus: true)
-						println("${PipelineName}[DEBUG]: cmdRc: ${ShCmdRc}")
+						println("${PipelineName}[DEBUG]: ShCmdRc: ${ShCmdRc}")
 						
 						//Copy evidence file
 						if (ShCmdRc == 0) {
@@ -678,6 +690,12 @@ pipeline {
 					 dir ("${DeployEvidencesDir}") {
 					 	archiveArtifacts allowEmptyArchive: true,
 					 		artifacts: '*.yml,*.yaml',
+					 		excludes: '*clist',
+					 		onlyIfSuccessful: false
+					 }
+					 dir ("${WORKSPACE}/deployPkgDir/deploy") {
+					 	archiveArtifacts allowEmptyArchive: true,
+					 		artifacts: '*.html',
 					 		excludes: '*clist',
 					 		onlyIfSuccessful: false
 					 }
