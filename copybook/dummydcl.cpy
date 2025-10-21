@@ -1,6 +1,6 @@
  *****************************************************************
       *  DUMMYDCL.cpy - Dummy DCLGEN copybook for non-DB2 programs     *
-      *  Purpose: To prevent SQL precompiler or build errors           *
+      *  Purpose: To prevent SQL precompiler or build errors   **      *
       *****************************************************************
            EXEC SQL DECLARE DUMMYTAB TABLE
            (
