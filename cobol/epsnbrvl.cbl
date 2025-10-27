@@ -10,7 +10,7 @@
       *       NUMBER OF YEARS
       *       NUMBER OF MONTHS
       *       INTEREST RATE
-      *  **  OUTPUT:
+      *  *** OUTPUT:
       *       MONTHLY PAYMENT
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
