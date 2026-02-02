@@ -33,7 +33,7 @@ application:
         - name: dependencySearchPath
           value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
         - name: skipImpactAnalysisList
-          value: "**/cobol/epscmort.cbl"
+          value: ${APP_DIR_NAME}/cobol/epscmort.cbl
  
     
     # Variable overrides for the Cobol language task
