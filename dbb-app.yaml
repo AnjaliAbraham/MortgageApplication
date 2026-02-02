@@ -35,6 +35,13 @@ application:
         - name: excludeFileList
           value: 
             - "**/cobol/epscmort.cbl"
+            - ".**"
+            - "**/.**"
+            - "**.properties"
+            - "**.yaml"
+            - "**.groovy"
+            - "**.json"
+            - "**.md"
  
     
     # Variable overrides for the Cobol language task
