@@ -32,7 +32,7 @@ application:
     # default dependency search path for single repository build
         - name: dependencySearchPath
           value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
-        - name: skipImpactAnalysisList
+        - name: excludeFileList
           value: 
             - "**/cobol/epscmort.cbl"
  
