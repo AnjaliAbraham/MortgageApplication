@@ -31,7 +31,10 @@ application:
   
     # default dependency search path for single repository build
         - name: dependencySearchPath
-          value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy     
+          value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
+        - name: skipImpactAnalysisList
+          value: "**/cobol/epscmort.cbl"
+ 
     
     # Variable overrides for the Cobol language task
     - task: Cobol
@@ -41,9 +44,7 @@ application:
           value: 1
           forFiles: "**/cobol/epsnbrvl.cbl"
           
-        - name: requireApplicationConfiguration
-          value: false 
-
+        
         # Skip creating a load module for these programs as they will be 
         # statically linked to other programs
         - name: doLinkEdit
