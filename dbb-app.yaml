@@ -27,8 +27,23 @@ application:
             # Link card dependency patterns
             - languageExt: lnk                    
               dependencyPatterns: 
-                - ${APP_DIR_NAME}/cobol/*.cbl      # Static link dependency 
-
+                - ${APP_DIR_NAME}/cobol/*.cbl      # Static link dependency
+  
+    # default dependency search path for single repository build
+        - name: dependencySearchPath
+          value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
+        - name: excludeFileList
+          value: 
+            - "**/cobol/epscmort.cbl"
+            - ".**"
+            - "**/.**"
+            - "**.properties"
+            - "**.yaml"
+            - "**.groovy"
+            - "**.json"
+            - "**.md"
+ 
+    
     # Variable overrides for the Cobol language task
     - task: Cobol
       variables:  
@@ -36,7 +51,8 @@ application:
         - name: fileBuildRank
           value: 1
           forFiles: "**/cobol/epsnbrvl.cbl"
-
+          
+        
         # Skip creating a load module for these programs as they will be 
         # statically linked to other programs
         - name: doLinkEdit

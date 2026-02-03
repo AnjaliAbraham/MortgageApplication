@@ -20,12 +20,12 @@ profiles:
   - name: zBuilder-userbuild
     type: dbb
     settings:
-      command: "$DBB_HOME/bin/dbb build"
+      command: "$DBB_HOME/bin/dbb -classpath /u/anjali/logging/ build"
       lifecycle: user
       lifecycleArgs:
-        - " --debug --hlq ${zopeneditor.userbuild.userSettings.dbbHlq}"
+        - " --hlq ${dbbHlq}"
       additionalDependencies:
         - "dbb-app.yaml"
       logFilePatterns:
-        - "${buildFile.basename}-*.log"
-        - "BuildReport.*"
+        - "MortgageApplication/logs/*.log"
+        - "MortgageApplication/logs/BuildReport.*"  
