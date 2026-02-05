@@ -30,11 +30,11 @@ application:
                 - ${APP_DIR_NAME}/cobol/*.cbl      # Static link dependency
   
     # default dependency search path for single repository build
+    #  - "**/cobol/epscmort.cbl"
         - name: dependencySearchPath
           value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
         - name: excludeFileList
           value: 
-            - "**/cobol/epscmort.cbl"
             - ".**"
             - "**/.**"
             - "**.properties"
