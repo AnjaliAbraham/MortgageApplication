@@ -1,5 +1,5 @@
        01  EPS-NUMBER-VALIDATION.
-      * INPUT - change 15
+      * INPUT - change 16
            03 EPSPARM-VALIDATE-DATA     PIC X(13).
            03 EPSPARM-MAX-LENGTH        PIC 99.
       * OUTPUT

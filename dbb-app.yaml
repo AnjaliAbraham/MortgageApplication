@@ -35,6 +35,7 @@ application:
           value: search:${WORKSPACE}/?path=${APP_DIR_NAME}/copybook/*.cpy    
         - name: excludeFileList
           value: 
+            - "**/cobol/epscmort.cbl"
             - ".**"
             - "**/.**"
             - "**.properties"
