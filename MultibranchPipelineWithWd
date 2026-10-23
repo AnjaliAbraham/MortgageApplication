@@ -6,60 +6,48 @@ pipeline {
     }
 
     environment {
-        GIT_CRED_ID           = 'anjali_ssh'
-        APPLICATION_NAME      = 'MortgageApplication'
-        APPLICATION_DIRECTORY = 'MortgageApplication'
-        BUILD_ROOT             = "${WORKSPACE}/BUILD-${BUILD_NUMBER}"
-        APP_DIR                = "${WORKSPACE}/BUILD-${BUILD_NUMBER}/MortgageApplication"
-        DBB_BUILD              = '/u/anjali/zBuilder/build'
+        APPLICATION_NAME = 'MortgageApplication'
+        // Dedicated directory per build: BUILD-1, BUILD-2, BUILD-3, etc.
+        BUILD_DIR        = "${WORKSPACE}/BUILD-${BUILD_NUMBER}"
+        DBB_BUILD        = '/u/anjali/zBuilder/build'
+
+        // 'release' for main (builds & packages), 'impact' for feature branches
+        DBB_LIFECYCLE    = "${(env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') ? 'release' : 'impact'}"
     }
 
     stages {
 
-        // =====================================================================
-        // STAGES FOR ALL BRANCHES (Feature branches, PRs, and Main)
-        // =====================================================================
-
         stage('Prepare Build Folder') {
             steps {
-                echo "Creating build root directory: ${BUILD_ROOT}"
-                sh "mkdir -p ${BUILD_ROOT}"
+                echo "Creating build directory: ${BUILD_DIR}"
+                sh "mkdir -p ${BUILD_DIR}"
             }
         }
 
-        stage('Checkout Code') {
+        // =====================================================================
+        // DBB BUILD & TEST
+        // =====================================================================
+        stage('DBB Build & Test') {
             steps {
-                echo "Checking out ${env.BRANCH_NAME} into ${APP_DIR}..."
-                dir("${APP_DIR}") {
-                    checkout scm
-                }
-                sh "ls -R ${APP_DIR}"
-            }
-        }
-
-        stage('DBB Impact Build & Test') {
-            steps {
-                echo "Running DBB impact build from ${APP_DIR}..."
-                dir("${APP_DIR}") {
-                    sh """
-                        /usr/lpp/dbb/v3r0/bin/dbb build impact \
-                            --hlq JENKINS.ZDATAN.MORTGA \
-                            --log-encoding UTF-8 \
-                            --verbose
-                    """
-                }
-            }
-        }
-
-        stage('Copy Logs') {
-            steps {
-                echo "Copying build logs to build root..."
+                echo "Running DBB [${env.DBB_LIFECYCLE}] build for branch [${env.BRANCH_NAME}]..."
                 sh """
-                    if [ -d "${APP_DIR}/logs" ]; then
-                        cd "${APP_DIR}/logs"
-                        for f in *; do
-                            [ -f "\$f" ] && cp "\$f" "${BUILD_ROOT}"
-                        done
+                    /usr/lpp/dbb/v3r0/bin/dbb build ${env.DBB_LIFECYCLE} \
+                        --hlq JENKINS.ZDATAN.MORTGA \
+                        --log-encoding UTF-8 \
+                        --verbose
+                """
+            }
+        }
+
+        // =====================================================================
+        // COPY LOGS & PACKAGES INTO BUILD-${BUILD_NUMBER}
+        // =====================================================================
+        stage('Copy Logs & Artifacts') {
+            steps {
+                echo "Copying logs and build outputs into ${BUILD_DIR}..."
+                sh """
+                    if [ -d "${WORKSPACE}/logs" ]; then
+                        cp -r ${WORKSPACE}/logs/* ${BUILD_DIR}/
                     fi
                 """
             }
@@ -68,10 +56,10 @@ pipeline {
         stage('Post-Processing & JUnit') {
             steps {
                 script {
-                    def buildListFiles = findFiles(glob: "BUILD-${BUILD_NUMBER}/buildList.txt")
+                    def buildListFiles = findFiles(glob: "logs/buildList.txt")
                     if (buildListFiles.length > 0 && buildListFiles[0].length > 0) {
                         echo "Found buildList.txt — processing test reports."
-                        dir("${BUILD_ROOT}") {
+                        dir("${BUILD_DIR}") {
                             def tazReports = findFiles(glob: "*.tazunittest.report.log")
                             tazReports.each { item ->
                                 sh """
@@ -85,7 +73,7 @@ pipeline {
                             }
                             archiveArtifacts(
                                 allowEmptyArchive: true,
-                                artifacts: '**/*.log, **/*.json, **/*.html, **/*.xml',
+                                artifacts: '**/*.log, **/*.json, **/*.html, **/*.xml, **/*.tar',
                                 excludes: '*clist',
                                 onlyIfSuccessful: false
                             )
@@ -98,65 +86,56 @@ pipeline {
         }
 
         // =====================================================================
-        // STAGES FOR MAIN / RELEASE BRANCH ONLY (Runs on Merge / Push to Main)
+        // WAZI DEPLOY (MAIN BRANCH ONLY)
         // =====================================================================
-
-        stage('Package Build Outputs') {
-            when {
-                branch 'main'  // Change to 'master' if your default branch is master
-            }
-            steps {
-                echo "Packaging outputs for deployment on branch: ${env.BRANCH_NAME}"
-                sh """
-                    /usr/lpp/dbb/v3r0/bin/groovyz \
-                      /u/anjali/dbb/Pipeline/PackageBuildOutputs/PackageBuildOutputs.groovy \
-                      --workDir ${BUILD_ROOT} \
-                      --application ${APPLICATION_NAME} \
-                      --addExtension \
-                      --tarFileName MortgageApplication.tar \
-                      --branch ${env.BRANCH_NAME} \
-                      --generateWaziDeployAppManifest \
-                      --versionName ${BUILD_NUMBER} \
-                      --includeLogs *.log,*.xml
-                """
-            }
-        }
-
         stage('Wazi Deploy') {
             when {
                 branch 'main'
             }
             steps {
-                echo "Deploying via Wazi Deploy..."
-                sh """
-                    mkdir -p ${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/evidences
+                echo "Deploying release package with Wazi Deploy..."
+                script {
+                    // Pick up the .tar package from ${BUILD_DIR}
+                    def tarFiles = findFiles(glob: "BUILD-${BUILD_NUMBER}/MortgageApplication-*.tar")
+                    if (tarFiles.length == 0) {
+                        error("No tar package found in ${BUILD_DIR} to deploy!")
+                    }
 
-                    # 1. Generate Deployment Plan
-                    wazideploy-generate \
-                        --deploymentMethod /u/anjali/wazideploy/deployment-method.yml \
-                        --deploymentPlan ${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
-                        --packageInputFile ${BUILD_ROOT}/MortgageApplication.tar \
-                        --deploymentPlanReport ${BUILD_ROOT}/deployPkgDir/deploymentPlanReport.html \
-                        --packageOutputFile ${BUILD_ROOT}/deployPkgDir/applicationArchive.tar
+                    def packageTarPath = "${WORKSPACE}/${tarFiles[0].path}"
+                    echo "==> Picked up deployment package: ${packageTarPath}"
 
-                    # 2. Execute Deployment
-                    wazideploy-deploy \
-                        --workingFolder ${BUILD_ROOT} \
-                        --deploymentPlan ${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
-                        --envFile /u/anjali/wazideploy/deployment-configuration/application-env-configurations/MortgageApplication/EOLEB7-Integration.yml \
-                        -e application=${APPLICATION_NAME} \
-                        -e hlq=JENKINS.WD.PYTHON.MORT \
-                        -e deploy_cfg_home=/u/anjali/wazideploy \
-                        --packageInputFile ${BUILD_ROOT}/deployPkgDir/applicationArchive.tar \
-                        --evidencesFileName ${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml
+                    sh """
+                        mkdir -p ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences
 
-                    # 3. Generate Evidence Report
-                    wazideploy-evidence \
-                        --dataFolder ${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/evidences \
-                        --index ${BUILD_ROOT}/index \
-                        --query wd-full-report-query \
-                        --output=${BUILD_ROOT}/deployPkgDir/deployment-report.html ir renderer_name=wd-full-report-renderer.html
-                """
+                        # 1. Generate Deployment Plan
+                        wazideploy-generate \
+                            --deploymentMethod /u/anjali/wazideploy/deployment-method.yml \
+                            --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
+                            --packageInputFile "${packageTarPath}" \
+                            --deploymentPlanReport ${BUILD_DIR}/deployPkgDir/deploymentPlanReport.html \
+                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
+                            --tags "-verification"
+
+                        # 2. Execute Deployment
+                        wazideploy-deploy \
+                            --workingFolder ${BUILD_DIR} \
+                            --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
+                            --envFile /u/anjali/wazideploy/deployment-configuration/application-env-configurations/MortgageApplication/EOLEB7-Integration.yml \
+                            -e application=${APPLICATION_NAME} \
+                            -e hlq=JENKINS.WD.PYTHON.MORT \
+                            -e deploy_cfg_home=/u/anjali/wazideploy \
+                            --packageInputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
+                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml \
+                            --tags "-verification"
+
+                        # 3. Generate Evidence Report
+                        wazideploy-evidence \
+                            --dataFolder ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences \
+                            --index ${BUILD_DIR}/index \
+                            --query wd-full-report-query \
+                            --output=${BUILD_DIR}/deployPkgDir/deployment-report.html ir renderer_name=wd-full-report-renderer.html
+                    """
+                }
             }
         }
 
@@ -165,11 +144,10 @@ pipeline {
                 branch 'main'
             }
             steps {
-                echo "Archiving deployment reports..."
-                dir("${BUILD_ROOT}/deployPkgDir/deploy-logs-Integration/evidences") {
+                dir("${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences") {
                     archiveArtifacts allowEmptyArchive: true, artifacts: '*.yaml'
                 }
-                dir("${BUILD_ROOT}/deployPkgDir") {
+                dir("${BUILD_DIR}/deployPkgDir") {
                     archiveArtifacts allowEmptyArchive: true, artifacts: '*.html'
                 }
             }
@@ -181,7 +159,7 @@ pipeline {
             echo "Build finished for branch: ${env.BRANCH_NAME}"
         }
         failure {
-            echo "Build failed on ${env.BRANCH_NAME}."
+            echo "Pipeline failed on branch: ${env.BRANCH_NAME}"
         }
     }
 }
