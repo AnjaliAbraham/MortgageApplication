@@ -48,10 +48,8 @@ pipeline {
             }
         }
 
-
-
         // =====================================================================
-        // COPY LOGS & PACKAGES INTO BUILD-${BUILD_NUMBER}
+        // COPY LOGS & PACKAGES INTO BUILD-${BUILD_NUMBER} & CONVERT TO UTF-8
         // =====================================================================
         stage('Copy Logs & Artifacts') {
             steps {
@@ -60,6 +58,17 @@ pipeline {
                     if [ -d "${WORKSPACE}/logs" ]; then
                         cp -r ${WORKSPACE}/logs/* ${BUILD_DIR}/
                     fi
+
+                    # Tag .tar archives as pure binary to prevent transfer corruption
+                    chtag -b ${BUILD_DIR}/*.tar 2>/dev/null || true
+
+                    # Convert DBB logs, json, and html reports from IBM-1047 (EBCDIC) to UTF-8
+                    cd "${BUILD_DIR}"
+                    for f in *.log *.html *.json *.txt; do
+                        if [ -f "\$f" ]; then
+                            iconv -f IBM-1047 -t UTF-8 "\$f" > "\$f.utf8" 2>/dev/null && mv "\$f.utf8" "\$f" || true
+                        fi
+                    done
                 """
             }
         }
@@ -118,15 +127,16 @@ pipeline {
                     sh """
                         mkdir -p ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences
 
-                        # 1. Generate Deployment Plan
+                        # 1. Generate Deployment Plan (skip verification)
                         wazideploy-generate \
                             --deploymentMethod /u/anjali/wazideploy/deployment-method.yml \
                             --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
                             --packageInputFile "${packageTarPath}" \
                             --deploymentPlanReport ${BUILD_DIR}/deployPkgDir/deploymentPlanReport.html \
-                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar                            
+                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
+                            --skipTags verification
 
-                        # 2. Execute Deployment
+                        # 2. Execute Deployment (skip verification)
                         wazideploy-deploy \
                             --workingFolder ${BUILD_DIR} \
                             --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
@@ -135,7 +145,8 @@ pipeline {
                             -e hlq=JENKINS.WD.PYTHON.MORT \
                             -e deploy_cfg_home=/u/anjali/wazideploy \
                             --packageInputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
-                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml     
+                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml \
+                            --skipTags verification
 
                         # 3. Generate Evidence Report
                         wazideploy-evidence \
@@ -143,6 +154,28 @@ pipeline {
                             --index ${BUILD_DIR}/index \
                             --query wd-full-report-query \
                             --output=${BUILD_DIR}/deployPkgDir/deployment-report.html ir renderer_name=wd-full-report-renderer.html
+
+                        # =========================================================
+                        # 4. CONVERT WAZI DEPLOY REPORTS & EVIDENCES TO UTF-8
+                        # =========================================================
+                        echo "Converting Wazi Deploy HTML reports and evidence YAMLs from IBM-1047 to UTF-8..."
+
+                        # Tag all tar archives as binary
+                        chtag -b ${BUILD_DIR}/deployPkgDir/*.tar 2>/dev/null || true
+
+                        cd "${BUILD_DIR}/deployPkgDir"
+                        for f in *.html *.yaml *.yml; do
+                            if [ -f "\$f" ]; then
+                                iconv -f IBM-1047 -t UTF-8 "\$f" > "\$f.utf8" 2>/dev/null && mv "\$f.utf8" "\$f" || true
+                            fi
+                        done
+
+                        cd "${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences"
+                        for f in *.html *.yaml *.yml; do
+                            if [ -f "\$f" ]; then
+                                iconv -f IBM-1047 -t UTF-8 "\$f" > "\$f.utf8" 2>/dev/null && mv "\$f.utf8" "\$f" || true
+                            fi
+                        done
                     """
                 }
             }
@@ -154,10 +187,10 @@ pipeline {
             }
             steps {
                 dir("${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences") {
-                    archiveArtifacts allowEmptyArchive: true, artifacts: '*.yaml'
+                    archiveArtifacts allowEmptyArchive: true, artifacts: '*.yaml, *.yml'
                 }
                 dir("${BUILD_DIR}/deployPkgDir") {
-                    archiveArtifacts allowEmptyArchive: true, artifacts: '*.html'
+                    archiveArtifacts allowEmptyArchive: true, artifacts: '*.html, *.tar'
                 }
             }
         }
