@@ -133,9 +133,8 @@ pipeline {
                             --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
                             --packageInputFile "${packageTarPath}" \
                             --deploymentPlanReport ${BUILD_DIR}/deployPkgDir/deploymentPlanReport.html \
-                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
-                            --skipTags verification
-
+                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar 
+                           
                         # 2. Execute Deployment (skip verification)
                         wazideploy-deploy \
                             --workingFolder ${BUILD_DIR} \
@@ -145,9 +144,8 @@ pipeline {
                             -e hlq=JENKINS.WD.PYTHON.MORT \
                             -e deploy_cfg_home=/u/anjali/wazideploy \
                             --packageInputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
-                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml \
-                            --skipTags verification
-
+                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml 
+                        
                         # 3. Generate Evidence Report
                         wazideploy-evidence \
                             --dataFolder ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences \
