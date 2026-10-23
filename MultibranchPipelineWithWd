@@ -30,14 +30,25 @@ pipeline {
         stage('DBB Build & Test') {
             steps {
                 echo "Running DBB [${env.DBB_LIFECYCLE}] build for branch [${env.BRANCH_NAME}]..."
-                sh """
-                    /usr/lpp/dbb/v3r0/bin/dbb build ${env.DBB_LIFECYCLE} \
-                        --hlq JENKINS.ZDATAN.MORTGA \
-                        --log-encoding UTF-8 \
-                        --verbose
-                """
+                script {
+                    // Add release flags if running the 'release' lifecycle on main
+                    def releaseArgs = ""
+                    if (env.DBB_LIFECYCLE == 'release') {
+                        releaseArgs = "--release-id 1.0.${BUILD_NUMBER} --build-id ${BUILD_NUMBER}"
+                    }
+
+                    sh """
+                        /usr/lpp/dbb/v3r0/bin/dbb build ${env.DBB_LIFECYCLE} \
+                            --hlq JENKINS.ZDATAN.MORTGA \
+                            --log-encoding UTF-8 \
+                            ${releaseArgs} \
+                            --verbose
+                    """
+                }
             }
         }
+
+
 
         // =====================================================================
         // COPY LOGS & PACKAGES INTO BUILD-${BUILD_NUMBER}
