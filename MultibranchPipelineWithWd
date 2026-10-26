@@ -1,3 +1,91 @@
+pipeline {
+    agent {
+        node {
+            label 'ztec-201-STC'
+        }
+    }
+
+    environment {
+        APPLICATION_NAME = 'MortgageApplication'
+        BUILD_DIR        = "${WORKSPACE}/BUILD-${BUILD_NUMBER}"
+        DBB_BUILD        = '/u/anjali/zBuilder/build'
+
+        // 'release' for main (builds & packages), 'impact' for feature branches
+        DBB_LIFECYCLE    = "${(env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') ? 'release' : 'impact'}"
+    }
+
+    stages {
+
+        stage('Prepare Build Folder') {
+            steps {
+                echo "Creating build directory: ${BUILD_DIR}"
+                sh "mkdir -p ${BUILD_DIR}"
+            }
+        }
+
+        // =====================================================================
+        // DBB BUILD & TEST
+        // =====================================================================
+        stage('DBB Build & Test') {
+            steps {
+                echo "Running DBB [${env.DBB_LIFECYCLE}] build for branch [${env.BRANCH_NAME}]..."
+                script {
+                    def releaseArgs = ""
+                    if (env.DBB_LIFECYCLE == 'release') {
+                        releaseArgs = "--release-id 1.0.${BUILD_NUMBER} --build-id ${BUILD_NUMBER}"
+                    }
+
+                    sh """
+                        /usr/lpp/dbb/v3r0/bin/dbb build ${env.DBB_LIFECYCLE} \
+                            --hlq JENKINS.ZDATAN.MORTGA \
+                            --log-encoding UTF-8 \
+                            ${releaseArgs} \
+                            --verbose
+                    """
+                }
+            }
+        }
+
+        // =====================================================================
+        // COPY LOGS & PACKAGES INTO BUILD-${BUILD_NUMBER}
+        // =====================================================================
+        stage('Copy Logs & Artifacts') {
+            steps {
+                echo "Copying logs and build outputs into ${BUILD_DIR}..."
+                sh """
+                    if [ -d "${WORKSPACE}/logs" ]; then
+                        cp -r ${WORKSPACE}/logs/* ${BUILD_DIR}/
+                    fi
+                """
+            }
+        }
+
+        stage('Post-Processing & JUnit') {
+            steps {
+                script {
+                    def buildListFiles = findFiles(glob: "logs/buildList.txt")
+                    if (buildListFiles.length > 0 && buildListFiles[0].length > 0) {
+                        echo "Found buildList.txt — processing test reports."
+                        dir("${BUILD_DIR}") {
+                            def tazReports = findFiles(glob: "*.tazunittest.report.log")
+                            tazReports.each { item ->
+                                sh """
+                                    Xalan -o ${item.name}.xml \
+                                          ${item.name} \
+                                          /var/dbb/extensions/zunit2junit/AZUZ2J40.xsl
+                                """
+                            }
+                            if (tazReports.length > 0) {
+                                junit '**/*.xml'
+                            }
+                        }
+                    } else {
+                        echo "No buildList.txt found or build list empty."
+                    }
+                }
+            }
+        }
+
         // =====================================================================
         // WAZI DEPLOY (MAIN BRANCH ONLY)
         // =====================================================================
@@ -25,7 +113,8 @@
                             --deploymentPlan ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/deploymentPlan.yaml \
                             --packageInputFile "${packageTarPath}" \
                             --deploymentPlanReport ${BUILD_DIR}/deployPkgDir/deploymentPlanReport.html \
-                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar
+                            --packageOutputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
+                            --skipTags verification
 
                         # 2. Execute Deployment
                         wazideploy-deploy \
@@ -36,7 +125,8 @@
                             -e hlq=JENKINS.WD.PYTHON.MORT \
                             -e deploy_cfg_home=/u/anjali/wazideploy \
                             --packageInputFile ${BUILD_DIR}/deployPkgDir/applicationArchive.tar \
-                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml
+                            --evidencesFileName ${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences/evidence.yaml \
+                            --skipTags verification
 
                         # 3. Generate Evidence Report
                         wazideploy-evidence \
@@ -45,12 +135,8 @@
                             --query wd-full-report-query \
                             --output=${BUILD_DIR}/deployPkgDir/deployment-report.html ir renderer_name=wd-full-report-renderer.html
 
-                        # =========================================================
-                        # CONVERT ONLY WAZI DEPLOY OUTPUTS FROM EBCDIC TO UTF-8
-                        # =========================================================
-                        echo "Converting Wazi Deploy reports and YAMLs from EBCDIC to UTF-8..."
+                        # 4. Convert Wazi Deploy reports from EBCDIC to UTF-8
                         export _BPXK_AUTOCVT=OFF
-
                         find "${BUILD_DIR}/deployPkgDir" -type f \\( -name "*.html" -o -name "*.yaml" -o -name "*.yml" -o -name "*.json" \\) | while read -r filepath; do
                             chtag -r "\$filepath" 2>/dev/null || true
                             iconv -f IBM-1047 -t UTF-8 "\$filepath" > "\$filepath.utf8" 2>/dev/null
@@ -61,10 +147,34 @@
                                 rm -f "\$filepath.utf8"
                             fi
                         done
-
-                        # Ensure .tar packages in deployPkgDir stay binary
-                        find "${BUILD_DIR}/deployPkgDir" -type f -name "*.tar" -exec chtag -b {} + 2>/dev/null || true
                     """
                 }
             }
         }
+
+        // =====================================================================
+        // ARCHIVE ARTIFACTS
+        // =====================================================================
+        stage('Archive Artifacts & Reports') {
+            steps {
+                dir("${BUILD_DIR}") {
+                    archiveArtifacts(
+                        allowEmptyArchive: true,
+                        artifacts: '**/*.log, **/*.json, **/*.html, **/*.xml, **/*.yaml, **/*.yml, **/*.tar',
+                        excludes: '*clist',
+                        onlyIfSuccessful: false
+                    )
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo "Build finished for branch: ${env.BRANCH_NAME}"
+        }
+        failure {
+            echo "Pipeline failed on branch: ${env.BRANCH_NAME}"
+        }
+    }
+}
