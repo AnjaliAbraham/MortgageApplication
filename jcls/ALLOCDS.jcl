@@ -6,7 +6,6 @@
 //*Test2
 //*test3
 //*test4
-//*test5
 //*  NEEDED FOR THE Z/OS   LAB EXERCISES
 //*  CHANGE 'IBMUSER' TO YOUR MAINFRAME USER ID
 //* *************************************************************
