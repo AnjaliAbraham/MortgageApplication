@@ -10,7 +10,7 @@ pipeline {
         BUILD_DIR        = "${WORKSPACE}/BUILD-${BUILD_NUMBER}"
         DBB_BUILD        = '/u/anjali/zBuilder/build'
 
-        // 'release' for main (builds & packages), 'impact' for feature branches
+        // 'release' for main (builds, packages & publishes), 'impact' for feature branches
         DBB_LIFECYCLE    = "${(env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') ? 'release' : 'impact'}"
     }
 
@@ -30,9 +30,13 @@ pipeline {
             steps {
                 echo "Running DBB [${env.DBB_LIFECYCLE}] build for branch [${env.BRANCH_NAME}]..."
                 script {
+                    // Add release flags & Artifactory credentials for the release lifecycle on main
                     def releaseArgs = ""
                     if (env.DBB_LIFECYCLE == 'release') {
-                        releaseArgs = "--release-id 1.0.${BUILD_NUMBER} --build-id ${BUILD_NUMBER}"
+                        releaseArgs = """--release-id 1.0.${BUILD_NUMBER} \\
+                            --build-id ${BUILD_NUMBER} \\
+                            --arid admin \\
+                            --arpf /var/dbb/config/artifactorypwd.txt"""
                     }
 
                     sh """
