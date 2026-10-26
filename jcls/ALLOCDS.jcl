@@ -3,7 +3,6 @@
 //*
 //*  SETUP JOB FOR ALLOCATING DATA SETS
 //*test1
-//*Test2
 //*  NEEDED FOR THE Z/OS   LAB EXERCISES
 //*  CHANGE 'IBMUSER' TO YOUR MAINFRAME USER ID
 //* *************************************************************
