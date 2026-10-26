@@ -7,7 +7,6 @@ pipeline {
 
     environment {
         APPLICATION_NAME = 'MortgageApplication'
-        // Dedicated directory per build: BUILD-1, BUILD-2, BUILD-3, etc.
         BUILD_DIR        = "${WORKSPACE}/BUILD-${BUILD_NUMBER}"
         DBB_BUILD        = '/u/anjali/zBuilder/build'
 
@@ -31,7 +30,6 @@ pipeline {
             steps {
                 echo "Running DBB [${env.DBB_LIFECYCLE}] build for branch [${env.BRANCH_NAME}]..."
                 script {
-                    // Add release flags if running the 'release' lifecycle on main
                     def releaseArgs = ""
                     if (env.DBB_LIFECYCLE == 'release') {
                         releaseArgs = "--release-id 1.0.${BUILD_NUMBER} --build-id ${BUILD_NUMBER}"
@@ -62,6 +60,9 @@ pipeline {
             }
         }
 
+        // =====================================================================
+        // POST-PROCESSING & JUNIT (Reports only, No archiving yet)
+        // =====================================================================
         stage('Post-Processing & JUnit') {
             steps {
                 script {
@@ -98,7 +99,6 @@ pipeline {
             steps {
                 echo "Deploying release package with Wazi Deploy..."
                 script {
-                    // Pick up the .tar package from ${BUILD_DIR}
                     def tarFiles = findFiles(glob: "BUILD-${BUILD_NUMBER}/MortgageApplication-*.tar")
                     if (tarFiles.length == 0) {
                         error("No tar package found in ${BUILD_DIR} to deploy!")
@@ -141,44 +141,34 @@ pipeline {
         }
 
         // =====================================================================
-        // CONVERT ALL EBCDIC REPORTS & EVIDENCE TO UTF-8 BEFORE ARCHIVING
+        // CONVERT ALL EBCDIC (IBM-1047) FILES TO CLEAN UTF-8
         // =====================================================================
-        stage('Convert Encoding to UTF-8') {
+        stage('Convert All Artifacts to UTF-8') {
             steps {
-                echo "Converting all reports, logs, and evidence files from EBCDIC to UTF-8..."
+                echo "Converting all HTML, JSON, YAML, Log, and XML files from EBCDIC to UTF-8..."
                 sh """
-                    convert_dir() {
-                        target="\$1"
-                        if [ -d "\$target" ]; then
-                            cd "\$target" || return
-                            for f in *.html *.yaml *.yml *.json *.log *.txt; do
-                                if [ -f "\$f" ]; then
-                                    chtag -r "\$f" 2>/dev/null || true
-                                    iconv -f IBM-1047 -t UTF-8 "\$f" > "\$f.utf8" 2>/dev/null
-                                    if [ -s "\$f.utf8" ]; then
-                                        mv "\$f.utf8" "\$f"
-                                        chtag -tc UTF-8 "\$f" 2>/dev/null || true
-                                    else
-                                        rm -f "\$f.utf8"
-                                    fi
-                                fi
-                            done
+                    export _BPXK_AUTOCVT=OFF
+
+                    # Convert all files recursively across ${BUILD_DIR}
+                    find "${BUILD_DIR}" -type f \\( -name "*.html" -o -name "*.json" -o -name "*.yaml" -o -name "*.yml" -o -name "*.log" -o -name "*.txt" -o -name "*.xml" \\) | while read -r filepath; do
+                        chtag -r "\$filepath" 2>/dev/null || true
+                        iconv -f IBM-1047 -t UTF-8 "\$filepath" > "\$filepath.utf8" 2>/dev/null
+                        if [ -s "\$filepath.utf8" ]; then
+                            mv "\$filepath.utf8" "\$filepath"
+                            chtag -tc UTF-8 "\$filepath" 2>/dev/null || true
+                        else
+                            rm -f "\$filepath.utf8"
                         fi
-                    }
+                    done
 
-                    convert_dir "${BUILD_DIR}"
-                    convert_dir "${BUILD_DIR}/deployPkgDir"
-                    convert_dir "${BUILD_DIR}/deployPkgDir/deploy-logs-Integration/evidences"
-
-                    # Tag tar archives as binary so they do not corrupt during Jenkins transfer
-                    chtag -b ${BUILD_DIR}/*.tar 2>/dev/null || true
-                    chtag -b ${BUILD_DIR}/deployPkgDir/*.tar 2>/dev/null || true
+                    # Ensure all .tar files remain pure binary
+                    find "${BUILD_DIR}" -type f -name "*.tar" -exec chtag -b {} + 2>/dev/null || true
                 """
             }
         }
 
         // =====================================================================
-        // ARCHIVE ALL CONVERTED ARTIFACTS
+        // ARCHIVE ALL CONVERTED ARTIFACTS (Runs once after conversion)
         // =====================================================================
         stage('Archive Artifacts & Reports') {
             steps {
