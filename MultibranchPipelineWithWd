@@ -24,7 +24,7 @@ pipeline {
         }
 
         // =====================================================================
-        // DBB BUILD & TEST
+        // DBB BUILD & TEST (DBB writes UTF-8 natively)
         // =====================================================================
         stage('DBB Build & Test') {
             steps {
@@ -60,9 +60,6 @@ pipeline {
             }
         }
 
-        // =====================================================================
-        // POST-PROCESSING & JUNIT (Reports only, No archiving yet)
-        // =====================================================================
         stage('Post-Processing & JUnit') {
             steps {
                 script {
@@ -141,34 +138,7 @@ pipeline {
         }
 
         // =====================================================================
-        // CONVERT ALL EBCDIC (IBM-1047) FILES TO CLEAN UTF-8
-        // =====================================================================
-        stage('Convert All Artifacts to UTF-8') {
-            steps {
-                echo "Converting all HTML, JSON, YAML, Log, and XML files from EBCDIC to UTF-8..."
-                sh """
-                    export _BPXK_AUTOCVT=OFF
-
-                    # Convert all files recursively across ${BUILD_DIR}
-                    find "${BUILD_DIR}" -type f \\( -name "*.html" -o -name "*.json" -o -name "*.yaml" -o -name "*.yml" -o -name "*.log" -o -name "*.txt" -o -name "*.xml" \\) | while read -r filepath; do
-                        chtag -r "\$filepath" 2>/dev/null || true
-                        iconv -f IBM-1047 -t UTF-8 "\$filepath" > "\$filepath.utf8" 2>/dev/null
-                        if [ -s "\$filepath.utf8" ]; then
-                            mv "\$filepath.utf8" "\$filepath"
-                            chtag -tc UTF-8 "\$filepath" 2>/dev/null || true
-                        else
-                            rm -f "\$filepath.utf8"
-                        fi
-                    done
-
-                    # Ensure all .tar files remain pure binary
-                    find "${BUILD_DIR}" -type f -name "*.tar" -exec chtag -b {} + 2>/dev/null || true
-                """
-            }
-        }
-
-        // =====================================================================
-        // ARCHIVE ALL CONVERTED ARTIFACTS (Runs once after conversion)
+        // ARCHIVE ARTIFACTS DIRECTLY
         // =====================================================================
         stage('Archive Artifacts & Reports') {
             steps {
