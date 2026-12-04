@@ -1,7 +1,6 @@
        ID DIVISION.
        PROGRAM-ID. EBUD01.
       * test
-      * test1      
 
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
