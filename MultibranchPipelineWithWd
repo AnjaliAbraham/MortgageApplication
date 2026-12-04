@@ -11,7 +11,7 @@ pipeline {
         DBB_BUILD        = '/u/anjali/zBuilder/build'
 
         // 'release' for main (builds, packages & publishes), 'impact' for feature branches
-        DBB_LIFECYCLE    = "${(env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') ? 'full' : 'impact'}"
+        DBB_LIFECYCLE    = "${(env.BRANCH_NAME == 'main' || env.BRANCH_NAME == 'master') ? 'release' : 'impact'}"
     }
 
     stages {
