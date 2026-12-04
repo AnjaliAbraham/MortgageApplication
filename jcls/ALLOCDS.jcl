@@ -6,9 +6,9 @@
 //*  NEEDED FOR THE Z/OS   LAB EXERCISES
 //*  CHANGE 'IBMUSER' TO YOUR MAINFRAME USER ID
 //* *************************************************************
-//* STEP: ALLOC
 //*
 //*  ALLOCATE DATASETS NEEDED FOR TAZ
+//* Test
 //*
 //* *************************************************************
 //*
