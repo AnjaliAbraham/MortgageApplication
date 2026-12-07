@@ -1,6 +1,6 @@
 //EMPOT011 JOB 'INFORMATION',MSGLEVEL=(1,1),MSGCLASS=H,
 //    REGION=4096K,NOTIFY=&SYSUID
-//*
+//* 
 //*  SETUP JOB FOR ALLOCATING DATA SETS
 //*
 //*  NEEDED FOR THE Z/OS   LAB EXERCISES
@@ -9,7 +9,7 @@
 //*
 //*  ALLOCATE DATASETS NEEDED FOR TAZ
 //* Test
-//*
+//* testing 1
 //* *************************************************************
 //*
 //ALLOC EXEC PGM=IEFBR14,COND=(4,LT)
